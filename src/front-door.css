@@ -411,14 +411,6 @@
   .public-site .frame {
     width: 90%;
   }
-  .pickup {
-    height: 90%;
-    top: 4%;
-    right: -11%;
-  }
-  .pitch p {
-    max-width: 370px;
-  }
   .front-actions {
     gap: 10px;
   }
@@ -433,10 +425,6 @@
   }
   .showdown .frame {
     min-height: 510px;
-  }
-  .pickup {
-    height: 76%;
-    right: -12%;
   }
   .pitch {
     max-width: 51%;
@@ -462,6 +450,21 @@
   }
   .pitch .outline-action svg {
     display: none;
+  }
+}
+@media (min-width: 681px) and (max-width: 1050px) {
+  .pickup {
+    width: 75%;
+    height: auto;
+    top: 4%;
+    right: -6%;
+    mask-image:
+      linear-gradient(to right, transparent 6%, black 50%),
+      linear-gradient(to top, transparent, black 24%);
+    mask-composite: intersect;
+  }
+  .pitch p {
+    max-width: min(41vw, 370px);
   }
 }
 @media (max-width: 680px) {
