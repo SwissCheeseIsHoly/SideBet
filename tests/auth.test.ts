@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage, resendWaitSeconds } from "../src/auth";
+import {
+  authErrorMessage,
+  resendWaitSeconds,
+  validateAuthInput,
+  authLinkKind,
+  withoutAuthError,
+} from "../src/auth";
 
 const authError = (code: string, message: string) =>
   Object.assign(new Error(message), { code });
@@ -56,5 +62,36 @@ describe("confirmation recovery", () => {
     const error = new Error("Invalid login credentials");
     expect(authErrorMessage(error)).toBe("Invalid login credentials");
     expect(resendWaitSeconds(error)).toBe(0);
+  });
+});
+
+describe("signup and callbacks", () => {
+  it("requires a usable display name and full email address, but allows older passwords on login", () => {
+    const signup = {
+      email: "avery+club@example.edu",
+      password: "long-password",
+      name: "A",
+    };
+    expect(validateAuthInput("signup", signup)).toBe("");
+    expect(validateAuthInput("signup", { ...signup, name: "    " })).toMatch(
+      /name/,
+    );
+    expect(
+      validateAuthInput("signup", { ...signup, email: "avery@gmail" }),
+    ).toMatch(/email/);
+    expect(
+      validateAuthInput("signup", { ...signup, password: "short" }),
+    ).toMatch(/characters/);
+    expect(validateAuthInput("login", { ...signup, password: "short" })).toBe(
+      "",
+    );
+  });
+  it("removes error details without losing the private invite or Pages path", () => {
+    const url = new URL(
+      "https://example.test/SideBet/?error_code=otp_expired&error_description=expired#invite/SB-123",
+    );
+    expect(authLinkKind(url.hash, url.search)).toBe("error");
+    expect(withoutAuthError(url)).toBe("/SideBet/#invite/SB-123");
+    expect(authLinkKind("#invite/SB-123", "")).toBeNull();
   });
 });

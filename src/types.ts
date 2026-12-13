@@ -20,7 +20,11 @@ export interface Bet {
   description: string;
   category: string;
   stake: number;
-  deadline: string;
+  deadline: string | null;
+  market_kind?: "fixed" | "lmsr";
+  liquidity?: number | null;
+  quantities?: number[] | null;
+  market_version?: number;
   status: "open" | "locked" | "proposed" | "resolved" | "cancelled";
   options: string[];
   outcome: string | null;
@@ -74,15 +78,40 @@ export interface Snapshot {
   obligations: Obligation[];
   settlements: Settlement[];
   comments: Comment[];
+  market_positions?: MarketHolding[];
+  market_accounts?: MarketAccount[];
+  market_trades?: MarketTrade[];
+}
+export interface MarketHolding {
+  bet_id: string;
+  user_id: string;
+  option_index: number;
+  shares: number;
+}
+export interface MarketAccount {
+  bet_id: string;
+  user_id: string;
+  net_spent: number;
+}
+export interface MarketTrade extends MarketHolding {
+  id: string;
+  side: "buy" | "sell";
+  budget?: number | null;
+  market_version?: number;
+  amount: number;
+  created_at: string;
 }
 export interface CreateBetInput {
   title: string;
   description: string;
   category: string;
   stake: number;
-  deadline: string;
+  deadline: string | null;
+  market_kind?: "fixed" | "lmsr";
+  liquidity?: number | null;
   options: string[];
   option: string;
+  accept_backing?: boolean;
   friend_ids: string[];
 }
 export type Action =
@@ -90,6 +119,7 @@ export type Action =
   | "connect_friend"
   | "respond_friend"
   | "create_bet"
+  | "trade_market"
   | "join_bet"
   | "decline_bet"
   | "lock_bet"
