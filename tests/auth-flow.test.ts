@@ -121,6 +121,9 @@ it("signs in after a confirmation in another tab and opens the pending friend in
       ?.value,
   ).toEqual("SB-ABC123");
   expect(sessionStorage.getItem("sidebet_demo")).toBeNull();
+  expect(document.querySelector(".invite-content .qr-card")).toBeNull();
+  expect(location.hash).toBe("#home");
+  expect(localStorage.getItem("sidebet_pending_invite")).toBeNull();
 });
 
 it("closes a waiting confirmation form when a second tab signs in without an invite", async () => {
@@ -244,4 +247,42 @@ it("discards an invalid callback but preserves an earlier valid account", async 
   expect(document.body.textContent).toContain("existing account");
   expect(document.querySelector(".auth-panel")).toBeNull();
   expect(location.hash).toBe("");
+});
+
+it("ignores old anonymous sessions through signup, refocus and auth events", async () => {
+  const guest = { user: { ...profile, is_anonymous: true } };
+  auth.getSession.mockResolvedValue({ data: { session: guest }, error: null });
+  await render("/SideBet/#invite/SB-XYZ");
+  await act(async () => {
+    notify("SIGNED_IN", guest);
+    window.dispatchEvent(new Event("focus"));
+  });
+  await settle();
+  expect(loadSnapshot).not.toHaveBeenCalled();
+  expect(document.querySelector("[role=dialog] h2")?.textContent).toContain(
+    "Create your account",
+  );
+  await act(async () => notify("SIGNED_IN", session));
+  await settle();
+  expect(
+    document.querySelector<HTMLInputElement>(".invite-content input[required]")
+      ?.value,
+  ).toBe("SB-XYZ");
+});
+
+it("offers an immediate profile retry after a failed invite load and keeps the code", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  loadSnapshot.mockRejectedValueOnce(new Error("Connection lost"));
+  await render("/SideBet/#invite/SB-XYZ");
+  await settle();
+  const retry = document.querySelector<HTMLButtonElement>(
+    ".global-error button",
+  );
+  expect(retry?.textContent).toBe("Try again");
+  await act(async () => retry!.click());
+  expect(
+    document.querySelector<HTMLInputElement>(".invite-content input[required]")
+      ?.value,
+  ).toBe("SB-XYZ");
+  expect(location.hash).toBe("#home");
 });

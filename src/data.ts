@@ -18,7 +18,7 @@ export const supabase = createClient(
 function databaseError(error: { message: string; code?: string }): Error {
   if (error.code === "PGRST202" || error.code === "42883") {
     return new Error(
-      "SideBet’s shared database needs its setup migration. Your account is safe; follow the Supabase setup guide to enable shared bets.",
+      "This feature is temporarily unavailable. Please refresh and try again.",
     );
   }
   return new Error(error.message);
@@ -35,7 +35,8 @@ export async function loadSnapshot(): Promise<Snapshot> {
 export async function runAction(
   action: Action,
   payload: Record<string, unknown>,
-): Promise<void> {
-  const { error } = await supabase.rpc(`sb_${action}`, { payload });
+): Promise<Snapshot> {
+  const { data, error } = await supabase.rpc(`sb_${action}`, { payload });
   if (error) throw databaseError(error);
+  return data?.profile ? (data as Snapshot) : loadSnapshot();
 }

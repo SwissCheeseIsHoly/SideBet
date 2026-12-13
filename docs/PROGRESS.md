@@ -1,7 +1,7 @@
 # SideBet rebuild checkpoint
 
 Working repository: `/Users/gradyhendrix/Documents/GitHub/SideBet`
-Current fix branch: `codex/signup-confirmation-recovery`
+Latest release branch: `codex/sidebet-night`
 The original course-repository copy is unchanged.
 
 Goal: social profiles, friend links/codes/QR, private credit-only group challenges, participant-confirmed results, pairwise IOUs, recipient-approved settlement notes. Existing Supabase project requested by user. Never silently treat local demo data as shared real accounts.
@@ -36,8 +36,16 @@ Investigated reported missing confirmation emails. The account in the reported s
 - Unconfirmed login directs to confirmation recovery; invalid credentials direct to the original password or password reset. No public account lookup or identity enumeration was added.
 - Friend links open signup on the homepage, with the pending friend invitation retained through signup/login in the same browser.
 - No database or SMTP setting changes, no bypass of email confirmation, and no credentials stored.
-- Local tests/build and browser checks recorded in `docs/VERIFICATION.md`. Deployment of this fix is pending at this checkpoint.
+- Local tests/build and browser checks recorded in `docs/VERIFICATION.md`. PR #2 subsequently shipped this fix.
 
 Remaining manual acceptance: fresh-user confirmation delivery, password recovery completion, and a complete two-account browser lifecycle. The shared database lifecycle has already passed the hosted two-user transactional test.
 
 See `docs/VERIFICATION.md` for validation scope and the security advisor review. Never commit credentials, `.env`, `node_modules`, or generated test data. The Supabase publishable key is public by design; database permissions enforce security.
+
+## December 13, 2026
+
+- Redesigned the homepage, dashboard, onboarding and demo in red and black. Added an interactive sample bet and a guide to playing.
+- Added private group prices, flexible wagers, partial and full share sales, optional automatic locking and a host-approved backing cap. Existing fixed bets retain their terms.
+- Fixed callback handling across tabs and on returning from an email app. Added recovery for expired links, legacy guest sessions and failed first profile loads.
+- Applied both December database migrations. Rechecked both hosted test scripts with rollback. No test identities were retained. The account change only affects SideBet tables and functions.
+- Local tests cover the Supabase SDK with simulated email redirects, browser state, mobile-friendly inputs, trading math, access controls and IOUs. No new live signup or reset email was sent. See [the owner guide](ADMIN.md) for operational steps.

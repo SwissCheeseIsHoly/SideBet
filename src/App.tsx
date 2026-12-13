@@ -235,6 +235,7 @@ export default function App() {
     [mobileNav, setMobileNav] = useState(false);
   const [inviteCode, setInviteCode] = useState(""),
     [ready, setReady] = useState(false);
+  const [fromInvite, setFromInvite] = useState(false);
   const openedInvite = useRef("");
   const scope = useRef<{
     mode: typeof mode;
@@ -269,6 +270,7 @@ export default function App() {
     const pending = readPreference("sidebet_pending_invite");
     if (pending) {
       setInviteCode(pending);
+      setFromInvite(true);
       setModal("invite");
       savePreference("sidebet_pending_invite", null);
     }
@@ -319,10 +321,13 @@ export default function App() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
+      if (!active || session?.user.is_anonymous) return;
       if (event === "SIGNED_OUT") {
         authEvents++;
         lastUserId = null;
+        setInviteCode("");
+        setFromInvite(false);
+        openedInvite.current = "";
         recovering.current = false;
         authIntent.current = false;
         enterMode("landing");
@@ -361,6 +366,7 @@ export default function App() {
           !active ||
           error ||
           !data.session ||
+          data.session.user.is_anonymous ||
           events !== authEvents ||
           scope.current.generation !== generation ||
           (scope.current.mode === "demo" &&
@@ -385,20 +391,23 @@ export default function App() {
         const { data, error: err } = await supabase.auth.getSession();
         if (!active || authEvents !== initialEvents) return;
         if (err) throw err;
-        const linkFailed = initialAuthLink && (callbackError || !data.session);
-        if (linkFailed) {
+        const session = data.session?.user.is_anonymous ? null : data.session;
+        const linkFailed =
+          initialAuthLink &&
+          (initialAuthLink === "error" || callbackError || !session);
+        if (initialAuthLink) {
           const url = new URL(location.href);
-          if (initialAuthLink !== "error") url.hash = "";
+          if (authLinkKind(url.hash, "")) url.hash = "";
           history.replaceState(history.state, "", withoutAuthError(url));
         }
-        lastUserId = data.session?.user.id || null;
-        if (data.session) {
+        lastUserId = session?.user.id || null;
+        if (session) {
           if (initialAuthLink === "recovery" && !linkFailed) {
             recovering.current = true;
             setAuthMode("recovery");
             setModal("auth");
           }
-          loadSession(data.session.user.id);
+          loadSession(session.user.id);
           if (linkFailed)
             setToast(
               "Link unavailable. You’re still signed in to your existing account.",
@@ -445,9 +454,16 @@ export default function App() {
           const code = decodeURIComponent(hash.slice(7));
           setInviteCode(code);
           savePreference("sidebet_pending_invite", code);
-          if ((mode === "live" || mode === "demo") && !recovering.current)
-            setModal("invite");
-          else if (mode === "landing" && openedInvite.current !== code) {
+          if (mode === "live" && !recovering.current) {
+            // Keep the invite until we have a profile, then consume it once.
+            history.replaceState(history.state, "", "#home");
+            setPage("home");
+            if (event) consumeInvite();
+          } else if (mode === "demo" && event) {
+            savePreference("sidebet_demo", null);
+            enterMode("landing");
+            setModal(null);
+          } else if (mode === "landing" && openedInvite.current !== code) {
             openedInvite.current = code;
             openAuth("signup");
           }
@@ -501,7 +517,14 @@ export default function App() {
     setMobileNav(false);
     setSearch("");
   }
-  const [idea, setIdea] = useState<{ title: string; category: string }>();
+  const [idea, setIdea] = useState<BetPreset>();
+  function exitDemo() {
+    close();
+    setIdea(undefined);
+    savePreference("sidebet_demo", null);
+    enterMode("landing");
+    navigate("home");
+  }
   function demo(preset?: { title: string; category: string }) {
     navigate("home");
     setIdea(preset);
@@ -526,21 +549,31 @@ export default function App() {
     snapshotRequest.current++;
     const relevant = () => scope.current.generation === current.generation;
     try {
-      if (current.mode === "demo") await runDemoAction(name, payload);
-      else await runAction(name, payload);
-      if (!relevant()) return false;
-      const request = ++snapshotRequest.current;
-      const data =
-        current.mode === "demo" ? getDemoSnapshot() : await loadSnapshot();
+      let data: Snapshot;
+      if (current.mode === "demo") {
+        await runDemoAction(name, payload);
+        data = getDemoSnapshot();
+      } else {
+        data = await runAction(name, payload);
+      }
       if (
         !relevant() ||
         (current.mode === "live" && data.profile.id !== current.userId)
       )
         return false;
-      if (snapshotRequest.current === request) setState(data);
+      setState(data);
       setToast(message);
       return true;
     } catch (e) {
+      if (name === "trade_market" && current.mode === "live" && relevant()) {
+        try {
+          const fresh = await loadSnapshot();
+          if (relevant() && fresh.profile.id === current.userId)
+            setState(fresh);
+        } catch {
+          // Keep the original trade error visible if refreshing also fails.
+        }
+      }
       if (relevant()) setError(shortError(e));
       return false;
     } finally {
@@ -935,7 +968,10 @@ export default function App() {
           invited={!!inviteCode}
           signedIn={mode !== "landing"}
           error={error}
-          login={() => openAuth("login")}
+          login={() => {
+            if (page === "how-it-works") navigate("home");
+            openAuth("login");
+          }}
           signup={() => {
             if (page === "how-it-works") navigate("home");
             openAuth("signup");
@@ -992,7 +1028,8 @@ export default function App() {
                 setModal(friends.length ? "create" : "invite");
               }}
             >
-              <Plus size={18} /> Create a bet
+              <Plus size={18} />{" "}
+              {friends.length ? "Create a bet" : "Invite a friend"}
             </button>
             <div className="sidebar-bottom">
               <div className="sidebar-promo">
@@ -1088,16 +1125,18 @@ export default function App() {
             {mode === "demo" && (
               <div className="demo-banner">
                 <span>
-                  <Sparkles size={14} /> You’re in the demo. Explore freely —
-                  these are sample credits and people.
+                  <Sparkles size={14} /> Demo · Sample friends and credits
                 </span>
-                <button onClick={() => openAuth("signup")}>
-                  Make it yours <ArrowRight size={14} />
-                </button>
+                <div>
+                  <button onClick={exitDemo}>Exit demo</button>
+                  <button onClick={() => openAuth("signup")}>
+                    Sign up <ArrowRight size={14} />
+                  </button>
+                </div>
               </div>
             )}
             <main className="content">
-              {error && !modal && !selected && (
+              {error && (!modal || !state) && !selected && (
                 <div className="global-error" role="alert">
                   {error}
                   <button className="text-btn" onClick={() => void refresh()}>
@@ -1148,7 +1187,8 @@ export default function App() {
                             setModal(friends.length ? "create" : "invite");
                           }}
                         >
-                          <Plus size={18} /> Create a bet
+                          <Plus size={18} />{" "}
+                          {friends.length ? "Create a bet" : "Invite a friend"}
                         </button>
                       </div>
                       {page === "home" && (
@@ -1331,7 +1371,9 @@ export default function App() {
                               <p>
                                 {search
                                   ? "No bets match that search. Try another word."
-                                  : "Create a bet, invite your people, and see who calls it."}
+                                  : friends.length
+                                    ? "Create a bet, invite your people, and see who calls it."
+                                    : "Connect with a friend to start a private bet."}
                               </p>
                               <button
                                 className="primary-btn"
@@ -1342,7 +1384,10 @@ export default function App() {
                                   );
                                 }}
                               >
-                                <Plus size={16} /> Create a bet
+                                <Plus size={16} />{" "}
+                                {friends.length
+                                  ? "Create a bet"
+                                  : "Invite a friend"}
                               </button>
                             </Empty>
                           )}
@@ -1568,8 +1613,12 @@ export default function App() {
                             <button
                               className="secondary-btn"
                               onClick={() => {
-                                setIdea(undefined);
-                                setModal(friends.length ? "create" : "invite");
+                                setIdea({
+                                  title: "",
+                                  category: "Sports",
+                                  friendId: f.id,
+                                });
+                                setModal("create");
                               }}
                             >
                               Make a bet <ArrowUpRight size={15} />
@@ -1580,7 +1629,7 @@ export default function App() {
                       {!friends.length && (
                         <Empty
                           icon={<Users />}
-                          title="Friends starts with one friend."
+                          title="Invite your first friend"
                         >
                           <p>
                             Send your personal invite, or enter a friend’s code.
@@ -2051,7 +2100,7 @@ export default function App() {
                           <p>
                             {mode === "demo"
                               ? "Demo changes stay in this browser. Create an account to connect with real friends."
-                              : "Your bets and balances are saved to your Supabase account."}
+                              : "Your bets and balances are saved to your SideBet account."}
                           </p>
                         </div>
                         {mode === "demo" ? (
@@ -2072,13 +2121,7 @@ export default function App() {
                             >
                               Create account
                             </button>
-                            <button
-                              className="text-btn"
-                              onClick={() => {
-                                savePreference("sidebet_demo", null);
-                                enterMode("landing");
-                              }}
-                            >
+                            <button className="text-btn" onClick={exitDemo}>
                               Leave demo
                             </button>
                           </>
@@ -2173,55 +2216,69 @@ export default function App() {
       )}
       {modal === "invite" && me && (
         <Modal
-          title="Friends starts here."
-          subtitle="Share your link or enter a friend’s code below."
-          onClose={close}
+          title="Connect with a friend"
+          subtitle={
+            fromInvite
+              ? "Your friend’s code is ready. Send a request to connect."
+              : "Share your link or enter a friend’s code below."
+          }
+          onClose={() => {
+            setInviteCode("");
+            setFromInvite(false);
+            close();
+          }}
         >
           <div className="invite-content">
-            <div className="qr-card">
-              <div className="qr-code">
-                <QRCodeSVG
-                  value={friendLink(me.invite_code || me.handle)}
-                  size={148}
-                  level="M"
-                  title="Scan to connect on SideBet"
-                />
-              </div>
-              <div>
-                <Avatar person={me} />
-                <h3>{me.display_name}</h3>
-                <span>@{me.handle}</span>
-                <p>Scan to join my circle.</p>
-              </div>
-            </div>
-            <label className="form-label">YOUR PERSONAL FRIEND CODE</label>
-            <div className="code-display">
-              <strong>{me.invite_code || me.handle}</strong>
-              <button
-                className="icon-button"
-                aria-label="Copy friend code"
-                onClick={() => copy(me.invite_code || me.handle)}
-              >
-                <Copy size={17} />
-              </button>
-            </div>
-            <div className="share-link">
-              <input
-                readOnly
-                aria-label="Your invite link"
-                value={friendLink(me.invite_code || me.handle)}
-                onFocus={(e) => e.target.select()}
-              />
-              <button
-                className="small-btn"
-                onClick={() => copy(friendLink(me.invite_code || me.handle))}
-              >
-                <Link2 size={15} /> Copy link
-              </button>
-            </div>
-            <div className="divider">
-              <span>OR CONNECT WITH A FRIEND</span>
-            </div>
+            {!fromInvite && (
+              <>
+                <div className="qr-card">
+                  <div className="qr-code">
+                    <QRCodeSVG
+                      value={friendLink(me.invite_code || me.handle)}
+                      size={148}
+                      level="M"
+                      title="Scan to connect on SideBet"
+                    />
+                  </div>
+                  <div>
+                    <Avatar person={me} />
+                    <h3>{me.display_name}</h3>
+                    <span>@{me.handle}</span>
+                    <p>Scan to join my circle.</p>
+                  </div>
+                </div>
+                <label className="form-label">YOUR PERSONAL FRIEND CODE</label>
+                <div className="code-display">
+                  <strong>{me.invite_code || me.handle}</strong>
+                  <button
+                    className="icon-button"
+                    aria-label="Copy friend code"
+                    onClick={() => copy(me.invite_code || me.handle)}
+                  >
+                    <Copy size={17} />
+                  </button>
+                </div>
+                <div className="share-link">
+                  <input
+                    readOnly
+                    aria-label="Your invite link"
+                    value={friendLink(me.invite_code || me.handle)}
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <button
+                    className="small-btn"
+                    onClick={() =>
+                      copy(friendLink(me.invite_code || me.handle))
+                    }
+                  >
+                    <Link2 size={15} /> Copy link
+                  </button>
+                </div>
+                <div className="divider">
+                  <span>OR CONNECT WITH A FRIEND</span>
+                </div>
+              </>
+            )}
             <form
               className="form-stack"
               onSubmit={async (e) => {
@@ -2243,8 +2300,11 @@ export default function App() {
                     { code },
                     "Friend request sent. They’ll see it in their inbox.",
                   )
-                )
+                ) {
                   setInviteCode("");
+                  setFromInvite(false);
+                  close();
+                }
               }}
             >
               <label>
@@ -2269,8 +2329,8 @@ export default function App() {
             </form>
             {mode === "demo" && (
               <div className="info-box">
-                Demo tip: accept Riley’s request in Friends. Real invite links
-                connect real accounts after sign-up.
+                Accept Riley’s request in Friends to try the demo. Sign up to
+                share your own link.
               </div>
             )}
             <p className="form-footnote">
@@ -2409,6 +2469,8 @@ export default function App() {
   );
 }
 
+type BetPreset = { title: string; category: string; friendId?: string };
+
 function CreateBetForm({
   preset,
   friends,
@@ -2417,7 +2479,7 @@ function CreateBetForm({
   onInvite,
   onSubmit,
 }: {
-  preset?: { title: string; category: string };
+  preset?: BetPreset;
   friends: Profile[];
   busy: boolean;
   error: string;
@@ -2428,7 +2490,9 @@ function CreateBetForm({
     [stake, setStake] = useState("20"),
     [backing, setBacking] = useState("100"),
     [scheduled, setScheduled] = useState(false),
-    [selectedFriends, setSelectedFriends] = useState<string[]>([]),
+    [selectedFriends, setSelectedFriends] = useState<string[]>(
+      preset?.friendId ? [preset.friendId] : [],
+    ),
     [choice, setChoice] = useState(0);
   const localDate = (d: Date) =>
     new Date(d.getTime() - d.getTimezoneOffset() * 60000)

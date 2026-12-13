@@ -19,7 +19,7 @@ The frontend cannot create its own production schema. Apply [202610010001_sidebe
 
 Read the migration before running it against a project containing existing data. The migration supplies the app's tables, row-level security policies, and authenticated application functions. Do not disable row-level security to work around an error. Do not run the frontend with a privileged key.
 
-Migration `202610010001_sidebet.sql` was applied to this hosted project on October 1, 2026. Do not re-run it on the same project; these steps are for a fresh installation. Original local-storage data is not automatically migrated into shared accounts.
+The hosted project already has the October social migration and the December private market and account access migrations. These steps are for a fresh installation. Do not re-run the installed migrations. Original local-storage data is not automatically migrated into shared accounts.
 
 ## 3. Configure email authentication
 
@@ -36,7 +36,7 @@ The following URLs were saved in **Authentication → URL Configuration** on Oct
 
 If Vite starts on a different port, allow that exact local URL too. Use the app's base URL for authentication redirects. App navigation and invitation links use URL fragments, so GitHub Pages does not need server routing rules. Keep the trailing slash on `/SideBet/`.
 
-Custom Gmail SMTP is working. Real signup email delivery, confirmation, and login were verified on October 2, 2026. The owner enabled Google 2-Step Verification and generated a Google app password, then entered that credential directly into Supabase. A password saved in Google Password Manager is not an SMTP app password. For a fresh installation, configure **Authentication → Emails → SMTP Settings**, with SMTP credentials entered directly in the dashboard. Keep email confirmation enabled. The default Supabase sender only delivers to project team addresses. See [Supabase SMTP requirements](https://supabase.com/docs/guides/auth/auth-smtp).
+The hosted project uses custom Gmail SMTP. Real signup email delivery, confirmation, and login were verified on October 2, 2026. The owner enabled Google 2-Step Verification and generated a Google app password, then entered that credential directly into Supabase. A password saved in Google Password Manager is not an SMTP app password. For a fresh installation, configure **Authentication → Emails → SMTP Settings**, with SMTP credentials entered directly in the dashboard. Keep email confirmation enabled. The default Supabase sender only delivers to project team addresses. See [Supabase SMTP requirements](https://supabase.com/docs/guides/auth/auth-smtp).
 
 After SMTP is configured, send a test confirmation email and follow it back into the app. If you have customized Supabase email templates, ensure their links use the configured redirect correctly. See [Supabase redirect URL documentation](https://supabase.com/docs/guides/auth/redirect-urls).
 
@@ -58,7 +58,7 @@ Use two separate browser profiles for the following live acceptance test:
 
 1. Create two accounts and complete email confirmation if enabled. Set distinct profiles.
 2. Share one account's invite link or code with the other, send a friend request, and accept it in the recipient's account.
-3. Create a bet with a fixed stake, two choices, a future deadline, and the accepted friend as an invitee. Join from the invited account and pick the other choice.
+3. Create a bet with two choices, an opening wager, a backing cap and the accepted friend as an invitee. Accept the backing limit and leave the lock time blank. Trade from the invited account, increase the wager, then sell part of the position. Check the updated price and shares.
 4. Add a comment from each account and confirm both can read the conversation.
 5. Lock the bet, propose an outcome, and have all joined participants approve. Verify the resulting IOU appears for both parties with opposite perspectives.
 6. From the debtor's account, submit a partial settlement note. Confirm the balance remains unchanged while the note is pending.
@@ -72,7 +72,7 @@ In [repository settings](https://github.com/SwissCheeseIsHoly/SideBet/settings/p
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-The repository's Pages source was set to GitHub Actions on October 2, 2026. The rebuild remains on its pull-request branch until release; changing the source did not deploy it.
+The repository's Pages source was set to GitHub Actions on October 2, 2026. The initial rebuild went live on October 2.
 
 The values are public browser configuration, not privileged secrets. Rebuild after changing them. The app uses its existing project configuration when overrides are not supplied.
 
@@ -84,9 +84,11 @@ After deployment, repeat the two-account test on the production URL, including o
 
 ## Credit and settlement rules
 
-Each joined participant agrees to the same fixed credit stake. Winners share each losing participant's stake equally, calculated in hundredths of a credit. Any indivisible remainder is assigned by a stable participant ID order so credits are not lost through rounding. If everybody wins or nobody wins, no debt is created.
+New bets are private. Everyone selects their own wager. Only trades on that bet affect its prices. One winning share pays one credit. The logarithmic market scoring rule uses the host’s chosen backing divided by the natural logarithm of the number of outcomes as its liquidity parameter. Buyers pay up to their budget, rounded up to cents, and sellers receive proceeds rounded down. The host receives any surplus or covers any shortfall up to the accepted cap, in addition to the result of their own trades. Shares can be sold until the host locks trading or the optional deadline passes. The host can cancel an open market only before a guest trades. All traders must confirm the result, including those who sold everything.
 
-Credit obligations are recorded only after all joined participants approve the proposed result. Rejecting a result returns the bet to locked status so a joined player can propose a new result. Choices can change only while the bet is open and before its deadline. The host can cancel only while the bet is open.
+For older fixed bets, each joined participant agrees to the same fixed credit stake. Winners share each losing participant's stake equally, calculated in hundredths of a credit. Any indivisible remainder is assigned by a stable participant ID order so credits are not lost through rounding. If everybody wins or nobody wins, no debt is created.
+
+Credit obligations are recorded only after all joined participants approve the proposed result. Rejecting a result returns the bet to locked status so a joined player can propose a new result. Choices can change only while the bet is open and before its deadline. Cancellation also requires the bet to remain open.
 
 The ledger records debts between people. There is no funded wallet or payment processor. A note saying “Paid 40 via Venmo” is a claim from the debtor; SideBet does not send or verify that payment. The creditor must accept the note before the ledger decreases. A declined or pending note changes no balance.
 

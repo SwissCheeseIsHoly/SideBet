@@ -90,6 +90,7 @@ beforeAll(async () => {
     create role authenticated nologin;
     create schema auth;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
+    create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema public, auth to anon, authenticated;
   `);
@@ -163,6 +164,21 @@ describe("Supabase authentication, profile privacy and RPC boundaries", () => {
     expect(snapshot.profile.id).toBe(newcomer);
     expect(snapshot.profile.handle).not.toBe(newcomer.replaceAll("-", ""));
     expect(snapshot.profile.display_name).toBe("New friend");
+  });
+  it("keeps legacy anonymous sessions out of real accounts even with the authenticated role", async () => {
+    await as(alice);
+    await db.query("select set_config('request.jwt.claims', $1, false)", [
+      JSON.stringify({ is_anonymous: true }),
+    ]);
+    try {
+      await expect(rpc("snapshot")).rejects.toThrow(/Sign in/);
+      expect(
+        (await db.query("select id from public.sb_profiles")).rows,
+      ).toHaveLength(0);
+    } finally {
+      await db.query("select set_config('request.jwt.claims','{}',false)");
+    }
+    expect((await rpc("snapshot")).profile.id).toBe(alice);
   });
   it("rejects anonymous RPCs and private helper execution", async () => {
     await as(null);
