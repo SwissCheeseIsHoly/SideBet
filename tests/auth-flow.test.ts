@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("scrollTo", vi.fn());
   localStorage.clear();
   sessionStorage.clear();
   auth.onAuthStateChange.mockImplementation((listener) => {
@@ -97,7 +98,9 @@ it("signs in after a confirmation in another tab and opens the pending friend in
     type("email", "avery@example.test");
     type("password", "test-password");
   });
-  await act(async () => document.querySelector("form")!.requestSubmit());
+  await act(async () =>
+    document.querySelector<HTMLFormElement>(".auth-panel")!.requestSubmit(),
+  );
   expect(auth.signUp).toHaveBeenCalledWith(
     expect.objectContaining({
       email: "avery@example.test",

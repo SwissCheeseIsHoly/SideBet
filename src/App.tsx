@@ -1,3 +1,8 @@
+import FrontDoor, { Brand } from "./FrontDoor";
+import { CreditInput } from "./CreditInput";
+import { marketPrices, quoteBuy } from "./market";
+import MarketTrading from "./MarketTrading";
+import { Coffee, Briefcase, LayoutGrid } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -36,7 +41,13 @@ import type { Action, Bet, Profile, Snapshot } from "./types";
 import { supabase, loadSnapshot, runAction } from "./data";
 import { getDemoSnapshot, runDemoAction, resetDemo } from "./demo";
 import { AuthForm, authTitles, authSubtitles } from "./AuthForm";
-import { authLinkKind, readPreference, savePreference, withoutAuthError, type AuthMode } from "./auth";
+import {
+  authLinkKind,
+  readPreference,
+  savePreference,
+  withoutAuthError,
+  type AuthMode,
+} from "./auth";
 
 // Capture the callback type before Supabase consumes and clears the fragment.
 const initialAuthLink = authLinkKind(location.hash, location.search);
@@ -49,13 +60,13 @@ const categories = [
   "Work",
   "Family",
 ];
-const categoryEmoji: Record<string, string> = {
-  Sports: "🏀",
-  "Game night": "🎲",
-  Everyday: "☕",
-  Work: "💼",
-  Family: "🏡",
-  Other: "✨",
+const categoryIcon: Record<string, ReactNode> = {
+  Sports: <Trophy size={18} />,
+  "Game night": <Dices size={18} />,
+  Everyday: <Coffee size={18} />,
+  Work: <Briefcase size={18} />,
+  Family: <Users size={18} />,
+  Other: <Zap size={18} />,
 };
 const credits = (n: number) =>
   Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -98,16 +109,6 @@ function Avatar({ person, size = "" }: { person?: Profile; size?: string }) {
       title={person?.display_name}
     >
       {initials(person?.display_name || "?")}
-    </span>
-  );
-}
-function Brand() {
-  return (
-    <span className="brand">
-      <span className="brand-symbol">
-        <Dices size={24} />
-      </span>
-      sidebet<span className="brand-dot">.</span>
     </span>
   );
 }
@@ -218,7 +219,7 @@ export default function App() {
   const [state, setState] = useState<Snapshot | null>(null),
     [page, setPage] = useState("home");
   const [modal, setModal] = useState<
-    "create" | "invite" | "auth" | "settle" | "help" | null
+    "create" | "invite" | "auth" | "settle" | null
   >(null);
   const [authMode, setAuthMode] = useState<AuthMode>("signup");
   const [linkError, setLinkError] = useState(false);
@@ -305,7 +306,8 @@ export default function App() {
     const loadSession = (userId: string) => {
       lastUserId = userId;
       // Confirmation can sign in this tab via a different tab's auth event.
-      if (!recovering.current) setModal(current => current === "auth" ? null : current);
+      if (!recovering.current)
+        setModal((current) => (current === "auth" ? null : current));
       savePreference("sidebet_demo", null);
       enterMode("live", userId);
       setReady(true);
@@ -349,16 +351,23 @@ export default function App() {
     // Some in-app browsers miss the SDK's cross-tab sign-in notification.
     // Recheck storage when the user returns from their email app.
     const recheckSession = async () => {
-      if (scope.current.mode !== "landing" && scope.current.mode !== "demo") return;
+      if (scope.current.mode !== "landing" && scope.current.mode !== "demo")
+        return;
       const generation = scope.current.generation;
       const events = authEvents;
       try {
         const { data, error } = await supabase.auth.getSession();
         if (
-          !active || error || !data.session || events !== authEvents ||
+          !active ||
+          error ||
+          !data.session ||
+          events !== authEvents ||
           scope.current.generation !== generation ||
-          (scope.current.mode === "demo" && lastUserId === data.session.user.id && !authIntent.current)
-        ) return;
+          (scope.current.mode === "demo" &&
+            lastUserId === data.session.user.id &&
+            !authIntent.current)
+        )
+          return;
         authEvents++;
         authIntent.current = false;
         loadSession(data.session.user.id);
@@ -370,7 +379,8 @@ export default function App() {
     const initialEvents = authEvents;
     // initialize() shares the SDK's existing initialization promise. getSession()
     // alone returns storage state and can hide a rejected email link.
-    void supabase.auth.initialize()
+    void supabase.auth
+      .initialize()
       .then(async ({ error: callbackError }) => {
         const { data, error: err } = await supabase.auth.getSession();
         if (!active || authEvents !== initialEvents) return;
@@ -389,12 +399,18 @@ export default function App() {
             setModal("auth");
           }
           loadSession(data.session.user.id);
-          if (linkFailed) setToast("Link unavailable. You’re still signed in to your existing account.");
+          if (linkFailed)
+            setToast(
+              "Link unavailable. You’re still signed in to your existing account.",
+            );
         } else if (linkFailed) {
           enterMode("landing");
           openAuth("login");
           setLinkError(true);
-        } else if (readPreference("sidebet_demo") === "yes" && !location.hash.startsWith("#invite/")) {
+        } else if (
+          readPreference("sidebet_demo") === "yes" &&
+          !location.hash.startsWith("#invite/")
+        ) {
           enterMode("demo");
           setState(getDemoSnapshot());
         } else enterMode("landing");
@@ -441,11 +457,18 @@ export default function App() {
           );
         }
       } else if (
-        ["home", "bets", "friends", "balances", "profile", "activity"].includes(
-          hash,
-        )
+        [
+          "",
+          "how-it-works",
+          "home",
+          "bets",
+          "friends",
+          "balances",
+          "profile",
+          "activity",
+        ].includes(hash)
       ) {
-        setPage(hash);
+        setPage(hash || "home");
       }
     };
     read();
@@ -471,11 +494,18 @@ export default function App() {
   }, [mode]);
   function navigate(next: string) {
     setPage(next);
+    window.scrollTo(0, 0);
+    setCategory("All bets");
+    setFilter("active");
     location.hash = next;
     setMobileNav(false);
     setSearch("");
   }
-  function demo() {
+  const [idea, setIdea] = useState<{ title: string; category: string }>();
+  function demo(preset?: { title: string; category: string }) {
+    navigate("home");
+    setIdea(preset);
+    if (preset) setModal("create");
     savePreference("sidebet_demo", "yes");
     enterMode("demo");
     setState(getDemoSnapshot());
@@ -558,6 +588,27 @@ export default function App() {
     state?.settlements.filter(
       (s) => s.status === "pending" && s.creditor_id === myId,
     ) || [];
+  // Update visible controls exactly when the next scheduled lock passes, even in demo.
+  const [, setLockTick] = useState(0);
+  const nextLock = Math.min(
+    ...(state?.bets ?? [])
+      .map((b) =>
+        b.status === "open" && b.deadline ? Date.parse(b.deadline) : Infinity,
+      )
+      .filter((time) => time > Date.now()),
+  );
+  useEffect(() => {
+    if (!Number.isFinite(nextLock)) return;
+    let timer: number;
+    const schedule = () => {
+      const remaining = nextLock - Date.now();
+      if (remaining <= 0) setLockTick((n) => n + 1);
+      else
+        timer = window.setTimeout(schedule, Math.min(remaining, 2_000_000_000));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [nextLock]);
   const invitedBets =
     state?.bets.filter(
       (b) =>
@@ -566,7 +617,7 @@ export default function App() {
             p.bet_id === b.id && p.user_id === myId && p.status === "invited",
         ) &&
         b.status === "open" &&
-        new Date(b.deadline) > new Date(),
+        (!b.deadline || new Date(b.deadline) > new Date()),
     ) || [];
   const pendingResults =
     state?.bets.filter(
@@ -606,9 +657,14 @@ export default function App() {
         ),
     ) || [];
   const wins = resolved.filter((b) =>
-    state?.participants.some(
-      (p) => p.bet_id === b.id && p.user_id === myId && p.option === b.outcome,
-    ),
+    b.market_kind === "lmsr"
+      ? state?.obligations.some(
+          (o) => o.bet_id === b.id && o.creditor_id === myId,
+        )
+      : state?.participants.some(
+          (p) =>
+            p.bet_id === b.id && p.user_id === myId && p.option === b.outcome,
+        ),
   ).length;
   const bet = state?.bets.find((b) => b.id === selected);
   const filtered =
@@ -647,7 +703,7 @@ export default function App() {
       )
       .reduce((n, o) => n + Number(o.remaining), 0) || 0;
   function statusLabel(b: Bet) {
-    if (b.status === "open" && new Date(b.deadline) <= new Date())
+    if (b.status === "open" && b.deadline && new Date(b.deadline) <= new Date())
       return "Ready for a result";
     return {
       open: "Open for picks",
@@ -663,6 +719,10 @@ export default function App() {
     );
     const mine = ps.find((p) => p.user_id === myId);
     const invited = invitedBets.includes(b);
+    const prices =
+      b.market_kind === "lmsr" && b.quantities && b.liquidity
+        ? marketPrices({ quantities: b.quantities, subsidy: b.liquidity })
+        : null;
     return (
       <button
         className={`bet-card category-${b.category.toLowerCase().replace(" ", "-")}`}
@@ -671,7 +731,7 @@ export default function App() {
       >
         <div className="bet-card-top">
           <span className="category-icon">
-            {categoryEmoji[b.category] || "✨"}
+            {categoryIcon[b.category] || <Target size={18} />}
           </span>
           <span
             className={`status ${b.status === "proposed" || invited ? "status-amber" : b.status === "resolved" ? "status-purple" : ""}`}
@@ -687,11 +747,24 @@ export default function App() {
           {b.description || "A friendly challenge. What’s your call?"}
         </p>
         <div className="outcome-pills">
-          {b.options.slice(0, 3).map((o) => (
-            <span className={mine?.option === o ? "picked" : ""} key={o}>
-              {mine?.option === o && <Check size={13} />} {o}
-            </span>
-          ))}
+          {b.options.slice(0, 3).map((o, index) => {
+            const picked = prices
+              ? state?.market_positions?.some(
+                  (p) =>
+                    p.bet_id === b.id &&
+                    p.user_id === myId &&
+                    p.option_index === index &&
+                    p.shares > 0,
+                )
+              : mine?.option === o;
+            return (
+              <span className={picked ? "picked" : ""} key={o}>
+                {picked && <Check size={13} />} {o}{" "}
+                {prices && <b>{Math.round(prices[index] * 100)}%</b>}
+              </span>
+            );
+          })}
+          {b.options.length > 3 && <span>+{b.options.length - 3}</span>}
         </div>
         <div className="card-bottom">
           <span className="avatar-stack">
@@ -701,14 +774,24 @@ export default function App() {
             <span>{ps.length} playing</span>
           </span>
           <span className="stake">
-            <strong>{credits(b.stake)}</strong> cr / person
+            {prices ? (
+              "Flexible wager"
+            ) : (
+              <>
+                <strong>{credits(b.stake)}</strong> cr / person
+              </>
+            )}
           </span>
         </div>
         <div className="card-deadline">
           <Clock3 size={12} />
           {b.status === "resolved"
             ? `Result: ${b.outcome}`
-            : `Picks close ${dateLabel(b.deadline)}`}
+            : b.status !== "open"
+              ? statusLabel(b)
+              : b.deadline
+                ? `Locks ${dateLabel(b.deadline)}`
+                : "Host locks manually"}
         </div>
       </button>
     );
@@ -759,11 +842,16 @@ export default function App() {
             onClick={() => setSelected(b.id)}
           >
             <span className="mini-icon">
-              {categoryEmoji[b.category] || "🎲"}
+              {categoryIcon[b.category] || <Target size={18} />}
             </span>
             <div>
               <strong>{b.title}</strong>
-              <p>You’re invited · {credits(b.stake)} credits each</p>
+              <p>
+                You’re invited ·{" "}
+                {b.market_kind === "lmsr"
+                  ? "Choose your wager"
+                  : credits(b.stake) + " credits each"}
+              </p>
             </div>
             <ChevronRight size={18} />
           </button>
@@ -841,150 +929,20 @@ export default function App() {
           <span className="loading-dot" />
           <p>Getting your circle together…</p>
         </main>
-      ) : mode === "landing" ? (
-        <div className="landing">
-          <header className="landing-nav">
-            <Brand />
-            <div>
-              <button className="text-btn" onClick={() => openAuth("login")}>
-                Log in
-              </button>
-              <button
-                className="primary-btn"
-                onClick={() => openAuth("signup")}
-              >
-                Get started <ArrowUpRight size={17} />
-              </button>
-            </div>
-          </header>
-          {error && (
-            <div className="global-error" role="alert">
-              {error}
-            </div>
-          )}
-          {inviteCode && (
-            <div className="invite-banner">
-              <Users size={18} /> You’ve been invited to connect on SideBet.
-              Create an account or log in, then send your friend request.
-            </div>
-          )}
-          <main>
-            <section className="landing-hero">
-              <div>
-                <span className="eyebrow">
-                  <span className="live-dot" /> GOOD FRIENDS. GREAT RIVALRIES.
-                </span>
-                <h1>
-                  Big talk.
-                  <br />
-                  Friendly bets.
-                  <br />
-                  <span>All in good fun.</span>
-                </h1>
-                <p>
-                  For the “bet you can’t” people in your life. Make a call,
-                  bring your friends, and keep track of who owes who.
-                </p>
-                <div className="hero-actions">
-                  <button
-                    className="primary-btn"
-                    onClick={() => openAuth("signup")}
-                  >
-                    Find your friendly competition <ArrowRight size={18} />
-                  </button>
-                  <button className="text-btn" onClick={demo}>
-                    Take a look around <ArrowUpRight size={17} />
-                  </button>
-                </div>
-                <div className="hero-note">
-                  <ShieldCheck size={16} /> Just credits. No deposits. No money
-                  moves here.
-                </div>
-              </div>
-              <div className="landing-art">
-                <span className="orbit-text">
-                  A LITTLE SOMETHING TO PLAY FOR ↗
-                </span>
-                <div className="art-sticker sticker-one">I CALLED IT.</div>
-                <div className="illustrated-card">
-                  <div>
-                    <span>THE WEEKEND CREW</span>
-                    <Dices size={22} />
-                  </div>
-                  <span className="art-emoji">🏓</span>
-                  <h2>
-                    Who’s taking
-                    <br />
-                    game night?
-                  </h2>
-                  <p>Same friends. A little more at stake.</p>
-                  <div className="illustrated-picks">
-                    <span>
-                      Team you <Check size={14} />
-                    </span>
-                    <span>The other guys</span>
-                  </div>
-                  <footer>
-                    <span>👩🏻 🧑🏽 👨🏼</span>
-                    <strong>
-                      20 <small>credits each</small>
-                    </strong>
-                  </footer>
-                </div>
-                <div className="art-sticker sticker-two">
-                  <Trophy size={24} /> Bragging rights
-                  <br />
-                  included.
-                </div>
-                <div className="art-balance">
-                  <span className="mini-icon">
-                    <Handshake />
-                  </span>
-                  <div>
-                    <strong>Fair is fair.</strong>
-                    <span>Settle up. Stay friends.</span>
-                  </div>
-                  <Check size={18} />
-                </div>
-                <span className="art-spark">✳</span>
-              </div>
-            </section>
-            <section className="landing-bottom">
-              <div>
-                <span className="eyebrow">
-                  EVERYDAY MOMENTS. BETTER STORIES.
-                </span>
-                <h2>There’s a bet in that.</h2>
-                <p>The last slice. The next game. The office debate.</p>
-              </div>
-              <div className="feature">
-                <span>01 /</span>
-                <Users />
-                <h3>Bring your people.</h3>
-                <p>Connect with a link, a code, or a quick QR scan.</p>
-              </div>
-              <div className="feature">
-                <span>02 /</span>
-                <Target />
-                <h3>Make your call.</h3>
-                <p>Set the stakes, choose a side, and agree on the result.</p>
-              </div>
-              <div className="feature">
-                <span>03 /</span>
-                <Handshake />
-                <h3>Keep it friendly.</h3>
-                <p>Track IOUs and confirm when you’re all squared up.</p>
-              </div>
-            </section>
-          </main>
-          <footer className="landing-footer">
-            <Brand />
-            <span>A little rivalry. A lot of good times.</span>
-            <button className="text-btn" onClick={() => setModal("help")}>
-              How credits work <ArrowUpRight size={15} />
-            </button>
-          </footer>
-        </div>
+      ) : mode === "landing" || page === "how-it-works" ? (
+        <FrontDoor
+          guide={page === "how-it-works"}
+          invited={!!inviteCode}
+          signedIn={mode !== "landing"}
+          error={error}
+          login={() => openAuth("login")}
+          signup={() => {
+            if (page === "how-it-works") navigate("home");
+            openAuth("signup");
+          }}
+          navigate={navigate}
+          onDemo={demo}
+        />
       ) : (
         <div className="app-layout">
           <aside
@@ -1005,12 +963,12 @@ export default function App() {
             >
               <X />
             </button>
-            <div className="sidebar-label">YOUR CORNER</div>
+            <div className="sidebar-label">MENU</div>
             <nav aria-label="Main navigation">
               {[
                 { id: "home", label: "Overview", icon: Home },
                 { id: "bets", label: "Your bets", icon: Target },
-                { id: "friends", label: "Your circle", icon: Users },
+                { id: "friends", label: "Friends", icon: Users },
                 { id: "balances", label: "Settle up", icon: Wallet },
                 { id: "activity", label: "Inbox", icon: Bell },
               ].map((n) => (
@@ -1029,7 +987,10 @@ export default function App() {
             </nav>
             <button
               className="new-bet-sidebar"
-              onClick={() => setModal("create")}
+              onClick={() => {
+                setIdea(undefined);
+                setModal(friends.length ? "create" : "invite");
+              }}
             >
               <Plus size={18} /> Create a bet
             </button>
@@ -1044,7 +1005,10 @@ export default function App() {
                   Invite a friend <ArrowUpRight size={16} />
                 </button>
               </div>
-              <button className="sidebar-help" onClick={() => setModal("help")}>
+              <button
+                className="sidebar-help"
+                onClick={() => navigate("how-it-works")}
+              >
                 <CircleHelp size={17} /> How SideBet works
               </button>
               <button
@@ -1076,13 +1040,13 @@ export default function App() {
                   <Menu />
                 </button>
                 <span className="breadcrumb">
-                  Your corner <ChevronRight size={14} />{" "}
+                  SideBet <ChevronRight size={14} />{" "}
                   <strong>
                     {
                       {
                         home: "Overview",
                         bets: "Your bets",
-                        friends: "Your circle",
+                        friends: "Friends",
                         balances: "Settle up",
                         profile: "Profile",
                         activity: "Inbox",
@@ -1094,7 +1058,7 @@ export default function App() {
               <div className="topbar-actions">
                 <span className="credit-label">
                   <span className="live-dot" />
-                  {mode === "demo" ? "DEMO PLAYGROUND" : "FRIENDLY COMPETITION"}
+                  {mode === "demo" ? "DEMO" : "PRIVATE GROUP"}
                 </span>
                 <button
                   className={`icon-button ${refreshing ? "spinning" : ""}`}
@@ -1143,22 +1107,19 @@ export default function App() {
               )}
               {!state ? (
                 <Empty
-                  title="Your account is ready. Your database needs one more step."
+                  title={
+                    error
+                      ? "Couldn’t load your account"
+                      : "Loading your dashboard…"
+                  }
                   icon={<Settings2 />}
                 >
-                  <p>
-                    Apply the SideBet migration in your Supabase project, then
-                    refresh. Setup instructions are in docs/SETUP.md.
-                  </p>
-                  <button
-                    className="primary-btn"
-                    onClick={() => void refresh()}
-                  >
-                    Try again
-                  </button>
-                  <button className="text-btn" onClick={demo}>
-                    Explore the demo
-                  </button>
+                  {error && (
+                    <p>
+                      Check your connection and try refreshing. Your account is
+                      still saved.
+                    </p>
+                  )}
                 </Empty>
               ) : (
                 <>
@@ -1168,78 +1129,62 @@ export default function App() {
                         <div>
                           <span className="eyebrow">
                             {page === "home"
-                              ? `HEY, ${me?.display_name.split(" ")[0].toUpperCase()} 👋`
+                              ? `HEY, ${me?.display_name.split(" ")[0].toUpperCase()}`
                               : "MAKE YOUR CALL"}
                           </span>
                           <h1>
-                            {page === "home"
-                              ? "What’s the friendly wager?"
-                              : "Your bets, all in one place."}
+                            {page === "home" ? "Your dashboard" : "Your bets"}
                           </h1>
                           <p>
                             {page === "home"
-                              ? "A little rivalry makes the everyday more interesting."
-                              : "Big predictions. Tiny stakes. Stories that stick."}
+                              ? "Your private bets, invites and credit balances."
+                              : "Review open bets, invitations and past results."}
                           </p>
                         </div>
                         <button
                           className="primary-btn"
-                          onClick={() => setModal("create")}
+                          onClick={() => {
+                            setIdea(undefined);
+                            setModal(friends.length ? "create" : "invite");
+                          }}
                         >
                           <Plus size={18} /> Create a bet
                         </button>
                       </div>
                       {page === "home" && (
                         <>
-                          <section className="dashboard-hero">
-                            <div className="hero-copy">
-                              <span className="eyebrow">
-                                <Zap size={13} /> MAKE IT INTERESTING
-                              </span>
-                              <h2>
-                                Less scrolling.
-                                <br />
-                                More “you’re on.”
-                              </h2>
-                              <p>
-                                Game night, the group chat, or who’s doing the
-                                dishes.
-                                <br className="desktop-break" /> Your next great
-                                bet is closer than you think.
-                              </p>
-                              <button
-                                className="dark-btn"
-                                onClick={() => setModal("create")}
-                              >
-                                Start something friendly{" "}
-                                <ArrowUpRight size={16} />
-                              </button>
-                            </div>
-                            <div className="hero-doodle" aria-hidden="true">
-                              <span className="doodle-label">
-                                BRAGGING RIGHTS
-                                <br />
-                                START HERE.
-                              </span>
-                              <div className="doodle-card back">
-                                <Dices size={54} />
-                              </div>
-                              <div className="doodle-card front">
-                                <span>
-                                  I BET
-                                  <br />
-                                  YOU.
+                          {(!friends.length || pendingCount > 0) && (
+                            <section className="next-up">
+                              <div>
+                                <span className="eyebrow">
+                                  {pendingCount ? "INBOX" : "GET STARTED"}
                                 </span>
-                                <span className="doodle-star">✳</span>
+                                <h2>
+                                  {pendingCount
+                                    ? `${pendingCount} ${pendingCount === 1 ? "item needs" : "items need"} your attention`
+                                    : "Invite your first friend"}
+                                </h2>
+                                <p>
+                                  {pendingCount
+                                    ? "Check your invites, results and payment notes."
+                                    : "Share your link or scan a QR code. Once you’re connected, start a private bet."}
+                                </p>
+                                <button
+                                  className="primary-btn"
+                                  onClick={() =>
+                                    pendingCount
+                                      ? navigate("activity")
+                                      : setModal("invite")
+                                  }
+                                >
+                                  {pendingCount
+                                    ? "Open inbox"
+                                    : "Invite a friend"}{" "}
+                                  <ArrowRight size={16} />
+                                </button>
                               </div>
-                              <div className="doodle-seal">
-                                100%
-                                <br />
-                                <b>FRIENDLY</b>
-                              </div>
-                              <span className="doodle-swirl">↗</span>
-                            </div>
-                          </section>
+                            </section>
+                          )}
                           <div className="stat-grid">
                             <button
                               className="stat-card"
@@ -1252,7 +1197,7 @@ export default function App() {
                                 <span>Active bets</span>
                                 <strong>
                                   {activeBets.length}
-                                  <small>in the mix</small>
+                                  <small>open</small>
                                 </strong>
                               </div>
                               <ArrowUpRight size={16} />
@@ -1297,7 +1242,7 @@ export default function App() {
                                 <Users size={20} />
                               </span>
                               <div>
-                                <span>Your circle</span>
+                                <span>Friends</span>
                                 <strong>
                                   {friends.length}
                                   <small>
@@ -1318,7 +1263,7 @@ export default function App() {
                         <section className="bets-section">
                           <div className="section-title">
                             <h2>
-                              {page === "home" ? "In the mix" : "The lineup"}{" "}
+                              {page === "home" ? "Active bets" : "Bets"}{" "}
                               <span className="count-pill">
                                 {filtered.length}
                               </span>
@@ -1356,7 +1301,11 @@ export default function App() {
                                   className={category === c ? "selected" : ""}
                                   onClick={() => setCategory(c)}
                                 >
-                                  {c === "All bets" ? "✳" : categoryEmoji[c]}{" "}
+                                  {c === "All bets" ? (
+                                    <LayoutGrid size={15} />
+                                  ) : (
+                                    categoryIcon[c]
+                                  )}{" "}
                                   {c}
                                 </button>
                               ))}
@@ -1386,7 +1335,12 @@ export default function App() {
                               </p>
                               <button
                                 className="primary-btn"
-                                onClick={() => setModal("create")}
+                                onClick={() => {
+                                  setIdea(undefined);
+                                  setModal(
+                                    friends.length ? "create" : "invite",
+                                  );
+                                }}
                               >
                                 <Plus size={16} /> Create a bet
                               </button>
@@ -1397,7 +1351,7 @@ export default function App() {
                           <aside className="right-column">
                             <section className="circle-panel">
                               <div className="section-title">
-                                <h2>Your people</h2>
+                                <h2>Friends</h2>
                                 <button
                                   className="icon-button"
                                   onClick={() => setModal("invite")}
@@ -1440,8 +1394,7 @@ export default function App() {
                               })}
                               {!friends.length && (
                                 <p className="muted">
-                                  Your people belong here. Invite your first
-                                  friend.
+                                  Friends belong here. Invite your first friend.
                                 </p>
                               )}
                               <button
@@ -1464,7 +1417,12 @@ export default function App() {
                               <p>Not every bet needs a scoreboard.</p>
                               <button
                                 className="text-btn"
-                                onClick={() => setModal("create")}
+                                onClick={() => {
+                                  setIdea(undefined);
+                                  setModal(
+                                    friends.length ? "create" : "invite",
+                                  );
+                                }}
                               >
                                 Make your own <ArrowUpRight size={15} />
                               </button>
@@ -1500,7 +1458,7 @@ export default function App() {
                       <div className="page-heading">
                         <div>
                           <span className="eyebrow">BETTER TOGETHER</span>
-                          <h1>Your people. Your circle.</h1>
+                          <h1>Friends. Friends.</h1>
                           <p>
                             For friends, family, coworkers, and your favorite
                             rivals.
@@ -1609,7 +1567,10 @@ export default function App() {
                             </div>
                             <button
                               className="secondary-btn"
-                              onClick={() => setModal("create")}
+                              onClick={() => {
+                                setIdea(undefined);
+                                setModal(friends.length ? "create" : "invite");
+                              }}
                             >
                               Make a bet <ArrowUpRight size={15} />
                             </button>
@@ -1619,7 +1580,7 @@ export default function App() {
                       {!friends.length && (
                         <Empty
                           icon={<Users />}
-                          title="Your circle starts with one friend."
+                          title="Friends starts with one friend."
                         >
                           <p>
                             Send your personal invite, or enter a friend’s code.
@@ -1668,7 +1629,7 @@ export default function App() {
                           <span className="eyebrow">
                             GOOD FRIENDS KEEP GOOD TABS
                           </span>
-                          <h1>All square feels good.</h1>
+                          <h1>Settle up</h1>
                           <p>
                             One place for who owes who. No money moves through
                             SideBet.
@@ -1676,7 +1637,7 @@ export default function App() {
                         </div>
                         <button
                           className="secondary-btn"
-                          onClick={() => setModal("help")}
+                          onClick={() => navigate("how-it-works")}
                         >
                           <CircleHelp size={17} /> How it works
                         </button>
@@ -1959,7 +1920,7 @@ export default function App() {
                           <span className="eyebrow">
                             THE PERSON BEHIND THE PREDICTIONS
                           </span>
-                          <h1>Your corner of the circle.</h1>
+                          <h1>SideBet of the circle.</h1>
                           <p>
                             A familiar face. A memorable handle. A friendly
                             reputation.
@@ -2143,7 +2104,7 @@ export default function App() {
                     <span>
                       <Dices size={16} /> Good friends. Great rivalries.
                     </span>
-                    <button onClick={() => setModal("help")}>
+                    <button onClick={() => navigate("how-it-works")}>
                       Credits only. Always friendly. <CircleHelp size={13} />
                     </button>
                   </footer>
@@ -2182,12 +2143,13 @@ export default function App() {
       )}
       {modal === "create" && state && (
         <Modal
-          title="Got a friendly wager?"
-          subtitle="Set it up. Bring your people. Let the friendly rivalry begin."
+          title="Create a bet"
+          subtitle="Choose your rules and invite friends. Only this group can change the odds."
           onClose={close}
           wide
         >
           <CreateBetForm
+            preset={idea}
             friends={friends}
             busy={busy}
             error={error}
@@ -2211,8 +2173,8 @@ export default function App() {
       )}
       {modal === "invite" && me && (
         <Modal
-          title="Your circle starts here."
-          subtitle="Good friends make great rivals. Bring yours along."
+          title="Friends starts here."
+          subtitle="Share your link or enter a friend’s code below."
           onClose={close}
         >
           <div className="invite-content">
@@ -2307,8 +2269,8 @@ export default function App() {
             </form>
             {mode === "demo" && (
               <div className="info-box">
-                Demo tip: accept Riley’s request in Your circle. Real invite
-                links connect real accounts after sign-up.
+                Demo tip: accept Riley’s request in Friends. Real invite links
+                connect real accounts after sign-up.
               </div>
             )}
             <p className="form-footnote">
@@ -2353,11 +2315,8 @@ export default function App() {
             </div>
             <label>
               Credits you’ve paid off
-              <input
+              <CreditInput
                 name="amount"
-                type="number"
-                min="0.01"
-                step="0.01"
                 max={Math.max(
                   0,
                   Math.round(
@@ -2427,69 +2386,6 @@ export default function App() {
           </form>
         </Modal>
       )}
-      {modal === "help" && (
-        <Modal
-          title="Keep it simple. Keep it friendly."
-          subtitle="A little rivalry. A lot of good times."
-          onClose={close}
-        >
-          <div className="help-content">
-            <div>
-              <span className="step-number">1</span>
-              <section>
-                <h3>Connect your people.</h3>
-                <p>
-                  Share your personal friend code, link, or QR. Once your friend
-                  accepts, you can invite each other to private bets.
-                </p>
-              </section>
-            </div>
-            <div>
-              <span className="step-number">2</span>
-              <section>
-                <h3>Agree on a friendly wager.</h3>
-                <p>
-                  Everyone chooses a side and agrees to the same credit stake
-                  before picks close. No entry fees or deposits. You can change
-                  your pick until the deadline or the creator locks it.
-                </p>
-              </section>
-            </div>
-            <div>
-              <span className="step-number">3</span>
-              <section>
-                <h3>Call it together.</h3>
-                <p>
-                  After picks lock, any joined player can propose the result.
-                  Every joined player must confirm before IOUs appear. Disagree?
-                  Dispute it and discuss in the comments. If nobody picked the
-                  winner, nobody owes credits.
-                </p>
-              </section>
-            </div>
-            <div>
-              <span className="step-number">4</span>
-              <section>
-                <h3>Settle up on your terms.</h3>
-                <p>
-                  Each losing player’s stake is split equally between winners,
-                  to the nearest hundredth of a credit. Credits have no fixed
-                  cash value. Agree together what settling means. Send a note
-                  after settling outside SideBet; only the person owed can
-                  accept it. Declining leaves the IOU unchanged.
-                </p>
-              </section>
-            </div>
-            <div className="info-box">
-              The creator can cancel a bet while it is open, before picks have
-              been explicitly locked or a result has been proposed. Confirmed
-              results and accepted payment notes remain in the history. Demo
-              friends don’t act on their own; shared play requires real
-              accounts.
-            </div>
-          </div>
-        </Modal>
-      )}
       {bet && state && !modal && (
         <Modal
           title={bet.title}
@@ -2514,20 +2410,24 @@ export default function App() {
 }
 
 function CreateBetForm({
+  preset,
   friends,
   busy,
   error,
   onInvite,
   onSubmit,
 }: {
+  preset?: { title: string; category: string };
   friends: Profile[];
   busy: boolean;
   error: string;
   onInvite: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
-  const [options, setOptions] = useState(["Yes, absolutely", "Not a chance"]),
-    [stake, setStake] = useState(20),
+  const [options, setOptions] = useState(["Yes", "No"]),
+    [stake, setStake] = useState("20"),
+    [backing, setBacking] = useState("100"),
+    [scheduled, setScheduled] = useState(false),
     [selectedFriends, setSelectedFriends] = useState<string[]>([]),
     [choice, setChoice] = useState(0);
   const localDate = (d: Date) =>
@@ -2535,6 +2435,17 @@ function CreateBetForm({
       .toISOString()
       .slice(0, 16);
   const [deadline] = useState(localDate(new Date(Date.now() + 86400000)));
+  let opening: ReturnType<typeof quoteBuy> | undefined;
+  try {
+    opening = quoteBuy({
+      quantities: options.map(() => 0),
+      subsidy: Number(backing),
+      optionIndex: choice,
+      budget: Number(stake),
+    });
+  } catch {
+    /* Invalid drafts have no preview. */
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -2542,8 +2453,13 @@ function CreateBetForm({
       title: String(f.get("title")).trim(),
       description: String(f.get("description")).trim(),
       category: f.get("category"),
-      stake,
-      deadline: new Date(String(f.get("deadline"))).toISOString(),
+      stake: Number(stake),
+      market_kind: "lmsr",
+      liquidity: Number(backing),
+      accept_backing: f.get("accept_backing") === "on",
+      deadline: scheduled
+        ? new Date(String(f.get("deadline"))).toISOString()
+        : null,
       options: options.map((o) => o.trim()),
       option: options[choice].trim(),
       friend_ids: selectedFriends,
@@ -2555,6 +2471,7 @@ function CreateBetForm({
         What’s the bet?
         <input
           name="title"
+          defaultValue={preset?.title}
           required
           minLength={5}
           maxLength={120}
@@ -2564,23 +2481,37 @@ function CreateBetForm({
       <div className="form-columns">
         <label>
           Category
-          <select name="category">
+          <select name="category" defaultValue={preset?.category}>
             {categories.slice(1).map((c) => (
               <option key={c}>{c}</option>
             ))}
             <option>Other</option>
           </select>
         </label>
-        <label>
-          Picks close
-          <input
-            name="deadline"
-            type="datetime-local"
-            min={localDate(new Date())}
-            defaultValue={deadline}
-            required
-          />
-        </label>
+        <div className="lock-setting">
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={scheduled}
+              onChange={(e) => setScheduled(e.target.checked)}
+            />{" "}
+            Set a lock time
+          </label>
+          {scheduled ? (
+            <label>
+              Trading locks at
+              <input
+                name="deadline"
+                type="datetime-local"
+                min={localDate(new Date(Date.now() + 60000))}
+                defaultValue={deadline}
+                required
+              />
+            </label>
+          ) : (
+            <p className="field-hint">Optional. You can lock manually.</p>
+          )}
+        </div>
       </div>
       <label>
         The ground rules
@@ -2653,24 +2584,46 @@ function CreateBetForm({
           </button>
         )}
       </fieldset>
-      <div className="stake-picker">
-        <div>
-          <label htmlFor="stake">A little skin in the game.</label>
-          <span>Same credit stake for every person who joins.</span>
+      <div className="market-setup">
+        <div className="form-columns">
+          <label>
+            Opening wager (credits)
+            <CreditInput
+              id="stake"
+              value={stake}
+              onValueChange={setStake}
+              required
+            />
+          </label>
+          <label>
+            Host backing (credits)
+            <CreditInput
+              id="backing"
+              min={10}
+              value={backing}
+              onValueChange={setBacking}
+              required
+            />
+          </label>
         </div>
-        <div>
-          <input
-            id="stake"
-            type="number"
-            min="1"
-            max="10000"
-            step="0.01"
-            value={stake}
-            onChange={(e) => setStake(Number(e.target.value))}
-            required
-          />
-          <span>credits / person</span>
-        </div>
+        {opening && (
+          <p>
+            You'll start with about <b>{credits(opening.shares)} shares</b> of “
+            {options[choice]}”. Friends choose their own wager.
+          </p>
+        )}
+        <p>
+          Backing lets friends cash out before the lock. A higher limit makes
+          prices move more slowly. The minimum is 10 credits.
+        </p>
+        <label className="check-row">
+          <input key={backing} type="checkbox" name="accept_backing" required />
+          <span>
+            I accept up to <b>{credits(Number(backing) || 0)} credits</b> of
+            host risk in addition to my wagers. Once a friend trades, I can’t
+            cancel.
+          </span>
+        </label>
       </div>
       <fieldset>
         <legend>
@@ -2760,7 +2713,15 @@ function BetDetail({
   const participants = state.participants.filter((p) => p.bet_id === bet.id);
   const joined = participants.filter((p) => p.status === "joined");
   const mine = participants.find((p) => p.user_id === me);
-  const open = bet.status === "open" && new Date(bet.deadline) > new Date();
+  const market = bet.market_kind === "lmsr";
+  const canCancel =
+    !market ||
+    !state.market_accounts?.some(
+      (a) => a.bet_id === bet.id && a.user_id !== bet.creator_id,
+    );
+  const open =
+    bet.status === "open" &&
+    (!bet.deadline || new Date(bet.deadline) > new Date());
   const canPropose =
     (bet.status === "locked" || (bet.status === "open" && !open)) &&
     mine?.status === "joined" &&
@@ -2776,7 +2737,7 @@ function BetDetail({
     <div className="bet-detail">
       <div className="detail-banner">
         <span className="detail-emoji">
-          {categoryEmoji[bet.category] || "🎲"}
+          {categoryIcon[bet.category] || <Target />}
         </span>
         <div>
           <span
@@ -2786,91 +2747,141 @@ function BetDetail({
             {status}
           </span>
           <strong>
-            {credits(bet.stake)} <small>credits per player</small>
+            {market ? (
+              <>
+                {credits(bet.liquidity || 0)}{" "}
+                <small>credits of host backing</small>
+              </>
+            ) : (
+              <>
+                {credits(bet.stake)} <small>credits per player</small>
+              </>
+            )}
           </strong>
         </div>
         <div>
           <span className="muted">Picks close</span>
-          <strong className="date-value">{dateLabel(bet.deadline)}</strong>
+          <strong className="date-value">
+            {bet.status !== "open"
+              ? "Closed"
+              : bet.deadline
+                ? dateLabel(bet.deadline)
+                : "Host locks manually"}
+          </strong>
         </div>
       </div>
       <section>
         <h3>The ground rules</h3>
         <p className="preserve-whitespace">{bet.description}</p>
         <p className="detail-rule">
-          Losing stakes are shared equally among the winning players. Everyone
-          confirms the result before any IOUs are recorded.
+          {market
+            ? "Buy more or cash out before trading locks. Everyone who trades confirms the result before IOUs are recorded."
+            : "Each losing stake is split equally among the winners after everyone confirms."}
         </p>
       </section>
-      <section>
-        <h3>What’s your call?</h3>
-        <div className="detail-options">
-          {bet.options.map((o) => {
-            const players = joined.filter((p) => p.option === o);
-            return (
-              <button
-                key={o}
-                disabled={!open || busy || !mine}
-                className={`option-card ${mine?.option === o && mine.status === "joined" ? "selected" : ""}`}
-                onClick={() =>
-                  action(
-                    "join_bet",
-                    { id: bet.id, option: o },
-                    mine?.status === "joined"
-                      ? "Your pick is updated"
-                      : "You’re in!",
-                  )
-                }
-              >
-                <strong>
-                  {o}
-                  {mine?.option === o && mine.status === "joined" && (
-                    <Check size={16} />
-                  )}
-                </strong>
-                <span>
-                  {players.length} {players.length === 1 ? "pick" : "picks"}{" "}
-                  {players.length > 0 &&
-                    "· " +
-                      players
-                        .map((p) =>
-                          p.user_id === me
-                            ? "You"
-                            : person(p.user_id)?.display_name.split(" ")[0],
-                        )
-                        .join(", ")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {open && mine?.status === "invited" && (
-          <p className="field-hint">
-            Choose a side to agree to a {credits(bet.stake)}-credit stake and
-            join this bet.
-          </p>
-        )}
-        {open &&
-          mine &&
-          mine.user_id !== bet.creator_id &&
-          mine.status !== "declined" && (
+      {market ? (
+        <>
+          <MarketTrading
+            key={bet.id}
+            bet={bet}
+            positions={state.market_positions ?? []}
+            accounts={state.market_accounts ?? []}
+            trades={state.market_trades ?? []}
+            me={me}
+            open={open && !!mine}
+            busy={busy}
+            onTrade={(payload) =>
+              action("trade_market", { ...payload, id: bet.id }, "Trade saved")
+            }
+          />
+          {open && mine?.status === "invited" && (
             <button
               className="text-btn"
               disabled={busy}
               onClick={() =>
-                action(
-                  "decline_bet",
-                  { id: bet.id },
-                  "You’re sitting this one out.",
-                )
+                action("decline_bet", { id: bet.id }, "Invitation declined")
               }
             >
-              {mine.status === "joined"
-                ? "Leave before picks lock"
-                : "Sit this one out"}
+              Sit this one out
             </button>
           )}
-      </section>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
+      ) : (
+        <section>
+          <h3>What’s your call?</h3>
+          <div className="detail-options">
+            {bet.options.map((o) => {
+              const players = joined.filter((p) => p.option === o);
+              return (
+                <button
+                  key={o}
+                  disabled={!open || busy || !mine}
+                  className={`option-card ${mine?.option === o && mine.status === "joined" ? "selected" : ""}`}
+                  onClick={() =>
+                    action(
+                      "join_bet",
+                      { id: bet.id, option: o },
+                      mine?.status === "joined"
+                        ? "Your pick is updated"
+                        : "You’re in!",
+                    )
+                  }
+                >
+                  <strong>
+                    {o}
+                    {mine?.option === o && mine.status === "joined" && (
+                      <Check size={16} />
+                    )}
+                  </strong>
+                  <span>
+                    {players.length} {players.length === 1 ? "pick" : "picks"}{" "}
+                    {players.length > 0 &&
+                      "· " +
+                        players
+                          .map((p) =>
+                            p.user_id === me
+                              ? "You"
+                              : person(p.user_id)?.display_name.split(" ")[0],
+                          )
+                          .join(", ")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {open && mine?.status === "invited" && (
+            <p className="field-hint">
+              Choose a side to agree to a {credits(bet.stake)}-credit stake and
+              join this bet.
+            </p>
+          )}
+          {open &&
+            mine &&
+            mine.user_id !== bet.creator_id &&
+            mine.status !== "declined" && (
+              <button
+                className="text-btn"
+                disabled={busy}
+                onClick={() =>
+                  action(
+                    "decline_bet",
+                    { id: bet.id },
+                    "You’re sitting this one out.",
+                  )
+                }
+              >
+                {mine.status === "joined"
+                  ? "Leave before picks lock"
+                  : "Sit this one out"}
+              </button>
+            )}
+        </section>
+      )}
       <section>
         <h3>
           The lineup <span className="count-pill">{participants.length}</span>
@@ -2885,7 +2896,20 @@ function BetDetail({
                 </strong>
                 <small>
                   {p.status === "joined"
-                    ? p.option
+                    ? market
+                      ? (state.market_positions ?? [])
+                          .filter(
+                            (h) =>
+                              h.bet_id === bet.id &&
+                              h.user_id === p.user_id &&
+                              h.shares > 0,
+                          )
+                          .map(
+                            (h) =>
+                              `${h.shares.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${bet.options[h.option_index]}`,
+                          )
+                          .join(" · ") || "Cashed out · still votes"
+                      : p.option
                     : p.status === "invited"
                       ? "Invited · hasn’t joined"
                       : "Sitting out"}
@@ -3021,40 +3045,41 @@ function BetDetail({
               <Flag size={16} /> Lock picks now
             </button>
           )}
-          {!cancelConfirm ? (
-            <button
-              className="text-btn danger"
-              onClick={() => setCancelConfirm(true)}
-            >
-              Cancel bet
-            </button>
-          ) : (
-            <div className="cancel-confirm">
-              <p>Cancel for everyone? No credits will be owed.</p>
+          {canCancel &&
+            (!cancelConfirm ? (
               <button
-                className="small-btn danger-btn"
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    await action(
-                      "cancel_bet",
-                      { id: bet.id },
-                      "Bet cancelled. No IOUs created.",
+                className="text-btn danger"
+                onClick={() => setCancelConfirm(true)}
+              >
+                Cancel bet
+              </button>
+            ) : (
+              <div className="cancel-confirm">
+                <p>Cancel for everyone? No credits will be owed.</p>
+                <button
+                  className="small-btn danger-btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await action(
+                        "cancel_bet",
+                        { id: bet.id },
+                        "Bet cancelled. No IOUs created.",
+                      )
                     )
-                  )
-                    setCancelConfirm(false);
-                }}
-              >
-                Yes, cancel bet
-              </button>
-              <button
-                className="text-btn"
-                onClick={() => setCancelConfirm(false)}
-              >
-                Keep playing
-              </button>
-            </div>
-          )}
+                      setCancelConfirm(false);
+                  }}
+                >
+                  Yes, cancel bet
+                </button>
+                <button
+                  className="text-btn"
+                  onClick={() => setCancelConfirm(false)}
+                >
+                  Keep playing
+                </button>
+              </div>
+            ))}
         </div>
       )}
       <section className="comments">
@@ -3114,7 +3139,7 @@ function BetDetail({
           on their own. Create a real account for shared play.
         </div>
       )}
-      {error && (
+      {error && !market && (
         <p className="form-error" role="alert">
           {error}
         </p>
