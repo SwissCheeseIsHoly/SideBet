@@ -1,0 +1,86 @@
+.form-stack.auth-panel {
+  gap: 17px;
+}
+.auth-panel .auth-next,
+.auth-panel .invite-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #ffffff07;
+  border: 1px solid #ffffff17;
+  border-radius: 10px;
+  padding: 13px 15px;
+  color: #c5c7cf;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.auth-panel .auth-next svg,
+.auth-panel .invite-reminder svg {
+  color: #ff777c;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.auth-panel .auth-next p {
+  margin: 0;
+}
+.auth-panel .auth-next p + p {
+  margin-top: 7px;
+}
+.auth-panel > label,
+.auth-panel .auth-password {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-panel .auth-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.auth-panel .auth-row button,
+.auth-panel .auth-switch button {
+  color: #ff8287;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-panel .auth-switch,
+.auth-panel .auth-password small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #b2b5bf;
+  font-weight: 400;
+}
+.auth-panel .auth-input {
+  position: relative;
+}
+.auth-panel .auth-input input {
+  padding-right: 48px;
+  width: 100%;
+}
+.auth-panel .auth-input button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: #acafba;
+}
+.auth-panel .auth-input button:hover,
+.auth-panel .auth-row button:hover,
+.auth-panel .auth-switch button:hover {
+  color: white;
+}
+.auth-panel .auth-switch button,
+.auth-panel .auth-row button,
+.auth-panel .auth-input button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+@media (max-width: 650px) {
+  .form-stack.auth-panel input {
+    font-size: 16px;
+  }
+}

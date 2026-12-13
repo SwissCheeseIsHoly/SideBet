@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { Snapshot } from "../src/types";
 
 const ids = [
@@ -93,15 +93,12 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     grant usage on schema public, auth to anon, authenticated;
   `);
-  await db.exec(
-    readFileSync(
-      new URL(
-        "../supabase/migrations/202610010001_sidebet.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  for (const name of readdirSync(directory)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await db.exec(readFileSync(new URL(name, directory), "utf8"));
+  }
 }, 60_000);
 afterAll(async () => {
   await db?.close();

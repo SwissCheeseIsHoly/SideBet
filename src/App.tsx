@@ -35,7 +35,11 @@ import { QRCodeSVG } from "qrcode.react";
 import type { Action, Bet, Profile, Snapshot } from "./types";
 import { supabase, loadSnapshot, runAction } from "./data";
 import { getDemoSnapshot, runDemoAction, resetDemo } from "./demo";
-import { authErrorMessage, authErrorCode, resendWaitSeconds } from "./auth";
+import { AuthForm, authTitles, authSubtitles } from "./AuthForm";
+import { authLinkKind, readPreference, savePreference, withoutAuthError, type AuthMode } from "./auth";
+
+// Capture the callback type before Supabase consumes and clears the fragment.
+const initialAuthLink = authLinkKind(location.hash, location.search);
 
 const categories = [
   "All bets",
@@ -216,9 +220,8 @@ export default function App() {
   const [modal, setModal] = useState<
     "create" | "invite" | "auth" | "settle" | "help" | null
   >(null);
-  const [authMode, setAuthMode] = useState<
-    "signup" | "login" | "reset" | "recovery" | "confirm"
-  >("signup");
+  const [authMode, setAuthMode] = useState<AuthMode>("signup");
+  const [linkError, setLinkError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null),
     [settleFriend, setSettleFriend] = useState("");
   const [error, setError] = useState(""),
@@ -231,33 +234,7 @@ export default function App() {
     [mobileNav, setMobileNav] = useState(false);
   const [inviteCode, setInviteCode] = useState(""),
     [ready, setReady] = useState(false);
-  const [authError, setAuthError] = useState(""),
-    [authInfo, setAuthInfo] = useState("");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authName, setAuthName] = useState("");
-  const [resendUntil, setResendUntil] = useState<Record<string, number>>({});
-  const [authNow, setAuthNow] = useState(Date.now());
-  const authInFlight = useRef(false);
   const openedInvite = useRef("");
-  const emailKey = authEmail.trim().toLowerCase();
-  const resendSeconds = Math.max(
-    0,
-    Math.ceil(((resendUntil[emailKey] || 0) - authNow) / 1000),
-  );
-  function pauseResend(email: string, seconds = 60) {
-    const now = Date.now();
-    setAuthNow(now);
-    setResendUntil((previous) => ({
-      ...previous,
-      [email.trim().toLowerCase()]: now + seconds * 1000,
-    }));
-  }
-  useEffect(() => {
-    if (modal !== "auth" || authMode !== "confirm" || resendSeconds === 0)
-      return;
-    const timer = window.setInterval(() => setAuthNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [modal, authMode, resendSeconds]);
   const scope = useRef<{
     mode: typeof mode;
     userId: string | null;
@@ -288,11 +265,11 @@ export default function App() {
   }
   function consumeInvite() {
     if (recovering.current) return;
-    const pending = localStorage.getItem("sidebet_pending_invite");
+    const pending = readPreference("sidebet_pending_invite");
     if (pending) {
       setInviteCode(pending);
       setModal("invite");
-      localStorage.removeItem("sidebet_pending_invite");
+      savePreference("sidebet_pending_invite", null);
     }
   }
   const refresh = async () => {
@@ -327,7 +304,9 @@ export default function App() {
       lastUserId: string | null = null;
     const loadSession = (userId: string) => {
       lastUserId = userId;
-      sessionStorage.removeItem("sidebet_demo");
+      // Confirmation can sign in this tab via a different tab's auth event.
+      if (!recovering.current) setModal(current => current === "auth" ? null : current);
+      savePreference("sidebet_demo", null);
       enterMode("live", userId);
       setReady(true);
       const generation = scope.current.generation;
@@ -359,6 +338,7 @@ export default function App() {
           return;
         if (event === "PASSWORD_RECOVERY") {
           recovering.current = true;
+          setLinkError(false);
           setAuthMode("recovery");
           setModal("auth");
         }
@@ -366,18 +346,58 @@ export default function App() {
         loadSession(session.user.id);
       }
     });
+    // Some in-app browsers miss the SDK's cross-tab sign-in notification.
+    // Recheck storage when the user returns from their email app.
+    const recheckSession = async () => {
+      if (scope.current.mode !== "landing" && scope.current.mode !== "demo") return;
+      const generation = scope.current.generation;
+      const events = authEvents;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (
+          !active || error || !data.session || events !== authEvents ||
+          scope.current.generation !== generation ||
+          (scope.current.mode === "demo" && lastUserId === data.session.user.id && !authIntent.current)
+        ) return;
+        authEvents++;
+        authIntent.current = false;
+        loadSession(data.session.user.id);
+      } catch {
+        // Transient connectivity errors shouldn't interrupt a form in use.
+      }
+    };
+    window.addEventListener("focus", recheckSession);
     const initialEvents = authEvents;
-    void supabase.auth
-      .getSession()
-      .then(({ data, error: err }) => {
+    // initialize() shares the SDK's existing initialization promise. getSession()
+    // alone returns storage state and can hide a rejected email link.
+    void supabase.auth.initialize()
+      .then(async ({ error: callbackError }) => {
+        const { data, error: err } = await supabase.auth.getSession();
         if (!active || authEvents !== initialEvents) return;
         if (err) throw err;
+        const linkFailed = initialAuthLink && (callbackError || !data.session);
+        if (linkFailed) {
+          const url = new URL(location.href);
+          if (initialAuthLink !== "error") url.hash = "";
+          history.replaceState(history.state, "", withoutAuthError(url));
+        }
         lastUserId = data.session?.user.id || null;
-        if (sessionStorage.getItem("sidebet_demo") === "yes") {
+        if (data.session) {
+          if (initialAuthLink === "recovery" && !linkFailed) {
+            recovering.current = true;
+            setAuthMode("recovery");
+            setModal("auth");
+          }
+          loadSession(data.session.user.id);
+          if (linkFailed) setToast("Link unavailable. You’re still signed in to your existing account.");
+        } else if (linkFailed) {
+          enterMode("landing");
+          openAuth("login");
+          setLinkError(true);
+        } else if (readPreference("sidebet_demo") === "yes" && !location.hash.startsWith("#invite/")) {
           enterMode("demo");
           setState(getDemoSnapshot());
-        } else if (data.session) loadSession(data.session.user.id);
-        else enterMode("landing");
+        } else enterMode("landing");
         setReady(true);
       })
       .catch((e) => {
@@ -391,17 +411,24 @@ export default function App() {
       active = false;
       scope.current.generation++;
       snapshotRequest.current++;
+      window.removeEventListener("focus", recheckSession);
       subscription.unsubscribe();
     };
   }, []);
   useEffect(() => {
-    const read = () => {
+    const read = (event?: HashChangeEvent) => {
       const hash = location.hash.slice(1);
+      // A pasted callback can change only the fragment on an existing tab.
+      // Let the SDK consume a new session on a fresh page initialization.
+      if (event && authLinkKind(location.hash, "")) {
+        location.reload();
+        return;
+      }
       if (hash.startsWith("invite/")) {
         try {
           const code = decodeURIComponent(hash.slice(7));
           setInviteCode(code);
-          localStorage.setItem("sidebet_pending_invite", code);
+          savePreference("sidebet_pending_invite", code);
           if ((mode === "live" || mode === "demo") && !recovering.current)
             setModal("invite");
           else if (mode === "landing" && openedInvite.current !== code) {
@@ -449,7 +476,7 @@ export default function App() {
     setSearch("");
   }
   function demo() {
-    sessionStorage.setItem("sidebet_demo", "yes");
+    savePreference("sidebet_demo", "yes");
     enterMode("demo");
     setState(getDemoSnapshot());
     setReady(true);
@@ -494,12 +521,9 @@ export default function App() {
     }
   }
   function openAuth(kind: "signup" | "login") {
-    if (authInFlight.current) return;
-    setAuthNow(Date.now());
     authIntent.current = true;
     setAuthMode(kind);
-    setAuthError("");
-    setAuthInfo("");
+    setLinkError(false);
     setModal("auth");
   }
   async function copy(text: string) {
@@ -2090,7 +2114,7 @@ export default function App() {
                             <button
                               className="text-btn"
                               onClick={() => {
-                                sessionStorage.removeItem("sidebet_demo");
+                                savePreference("sidebet_demo", null);
                                 enterMode("landing");
                               }}
                             >
@@ -2137,300 +2161,23 @@ export default function App() {
       )}
       {modal === "auth" && (
         <Modal
-          title={
-            authMode === "confirm"
-              ? "Check your email—or log in."
-              : authMode === "signup"
-                ? "Your people are waiting."
-                : authMode === "login"
-                  ? "Welcome back."
-                  : authMode === "recovery"
-                    ? "Choose a new password."
-                    : "Let’s get you back in."
-          }
-          subtitle={
-            authMode === "confirm"
-              ? "New account? Confirm your email to join your circle."
-              : authMode === "signup"
-                ? "Make your profile. Find your friends. Call your shot."
-                : authMode === "login"
-                  ? "Time to see who called it."
-                  : "We’ll help you get back to your circle."
-          }
+          title={authTitles[authMode]}
+          subtitle={authSubtitles[authMode]}
           onClose={close}
         >
-          <form
-            key={authMode}
-            className="form-stack"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                authInFlight.current ||
-                (authMode === "confirm" && resendSeconds > 0)
-              )
-                return;
-              authInFlight.current = true;
-              const f = new FormData(e.currentTarget);
-              setBusy(true);
-              setAuthError("");
-              setAuthInfo("");
-              try {
-                const email = String(f.get("email") || "").trim();
-                setAuthEmail(email);
-                const password = String(f.get("password") || "");
-                const redirect = `${location.origin}${location.pathname}`;
-                if (authMode === "signup") {
-                  if (inviteCode)
-                    localStorage.setItem("sidebet_pending_invite", inviteCode);
-                  const { data, error: e } = await supabase.auth.signUp({
-                    email,
-                    password,
-                    options: {
-                      data: {
-                        display_name: String(f.get("display_name")).trim(),
-                      },
-                      emailRedirectTo: redirect,
-                    },
-                  });
-                  if (e) throw e;
-                  if (data.session) {
-                    setModal(null);
-                  } else {
-                    pauseResend(email);
-                    setAuthMode("confirm");
-                  }
-                } else if (authMode === "login") {
-                  const { error: e } = await supabase.auth.signInWithPassword({
-                    email,
-                    password,
-                  });
-                  if (e) throw e;
-                  setModal(null);
-                } else if (authMode === "confirm") {
-                  const { error: e } = await supabase.auth.resend({
-                    type: "signup",
-                    email,
-                    options: { emailRedirectTo: redirect },
-                  });
-                  if (e) throw e;
-                  pauseResend(email);
-                  setAuthInfo(
-                    "Confirmation requested. If this address has an unconfirmed account, a new link is on its way. Already confirmed? Log in below.",
-                  );
-                } else if (authMode === "reset") {
-                  const { error: e } =
-                    await supabase.auth.resetPasswordForEmail(email, {
-                      redirectTo: redirect,
-                    });
-                  if (e) throw e;
-                  setAuthInfo(
-                    "If an account exists for this email, you’ll receive a password reset link.",
-                  );
-                } else {
-                  const { error: e } = await supabase.auth.updateUser({
-                    password,
-                  });
-                  if (e) throw e;
-                  recovering.current = false;
-                  setToast("Password updated");
-                  setModal(null);
-                  consumeInvite();
-                }
-              } catch (e) {
-                setAuthError(authErrorMessage(e));
-                if (
-                  authMode === "login" &&
-                  authErrorCode(e) === "email_not_confirmed"
-                )
-                  setAuthMode("confirm");
-                const wait = resendWaitSeconds(e);
-                if (wait) pauseResend(authEmail, wait);
-              } finally {
-                authInFlight.current = false;
-                setBusy(false);
-              }
+          <AuthForm
+            key={authMode === "recovery" ? "recovery" : "account"}
+            mode={authMode}
+            changeMode={setAuthMode}
+            inviteCode={inviteCode}
+            linkError={linkError}
+            onRecovered={() => {
+              recovering.current = false;
+              setToast("Password updated");
+              setModal(null);
+              consumeInvite();
             }}
-          >
-            {inviteCode && (
-              <div className="info-box">
-                <Users size={17} /> Your friend’s invitation is saved in this
-                browser. After you log in, you can send your friend request.
-              </div>
-            )}
-            {authMode === "confirm" && (
-              <div className="confirmation-help" role="status">
-                <p>
-                  <strong>If this email is new:</strong> look for a confirmation
-                  link from SideBet. Check spam or junk, and make sure the
-                  address below is your own working mailbox.
-                </p>
-                <p>
-                  <strong>Already created an account?</strong> Log in with your
-                  original password. Signing up again won’t send a new
-                  confirmation for an account that is already confirmed.
-                </p>
-              </div>
-            )}
-            {authMode === "signup" && (
-              <label>
-                What should we call you?
-                <input
-                  name="display_name"
-                  placeholder="Your name"
-                  required
-                  minLength={2}
-                  maxLength={40}
-                  autoComplete="name"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                />
-              </label>
-            )}
-            {authMode !== "recovery" && (
-              <label>
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  required
-                  maxLength={254}
-                />
-              </label>
-            )}
-            {authMode !== "reset" && authMode !== "confirm" && (
-              <label>
-                {authMode === "recovery" ? "New password" : "Password"}
-                <input
-                  name="password"
-                  type="password"
-                  placeholder={
-                    authMode === "signup"
-                      ? "At least 10 characters"
-                      : "Your password"
-                  }
-                  required
-                  minLength={authMode === "login" ? 1 : 10}
-                  maxLength={128}
-                  autoComplete={
-                    authMode === "login" ? "current-password" : "new-password"
-                  }
-                />
-              </label>
-            )}
-            {authError && (
-              <div className="form-error" role="alert">
-                {authError}
-              </div>
-            )}
-            {authInfo && (
-              <div className="info-box" role="status">
-                {authInfo}
-              </div>
-            )}
-            <button
-              className="primary-btn full-width"
-              disabled={busy || (authMode === "confirm" && resendSeconds > 0)}
-            >
-              {busy
-                ? "One moment…"
-                : authMode === "confirm"
-                  ? resendSeconds > 0
-                    ? `Resend available in ${resendSeconds}s`
-                    : "Resend confirmation email"
-                  : authMode === "signup"
-                    ? "Create your account"
-                    : authMode === "login"
-                      ? "Log in"
-                      : authMode === "reset"
-                        ? "Send reset link"
-                        : "Update password"}
-              <ArrowRight size={17} />
-            </button>
-            {authMode === "confirm" && (
-              <>
-                <button
-                  type="button"
-                  className="secondary-btn full-width"
-                  disabled={busy}
-                  onClick={() => openAuth("login")}
-                >
-                  Already confirmed? Log in <ArrowRight size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="text-btn centered"
-                  disabled={busy}
-                  onClick={() => openAuth("signup")}
-                >
-                  Wrong email? Start again with a different address
-                </button>
-              </>
-            )}
-            {authMode === "login" && (
-              <button
-                type="button"
-                className="text-btn centered"
-                disabled={busy}
-                onClick={() => {
-                  setAuthMode("reset");
-                  setAuthError("");
-                  setAuthInfo("");
-                }}
-              >
-                Forgot password?
-              </button>
-            )}
-            {authMode === "login" && (
-              <button
-                type="button"
-                className="text-btn centered"
-                disabled={busy}
-                onClick={() => {
-                  setAuthMode("confirm");
-                  setAuthNow(Date.now());
-                  setAuthError("");
-                  setAuthInfo("");
-                }}
-              >
-                Need another confirmation email?
-              </button>
-            )}
-            {authMode !== "confirm" && (
-              <p className="auth-switch">
-                {authMode === "signup"
-                  ? "Already in the circle? "
-                  : authMode === "login"
-                    ? "New around here? "
-                    : "Remember your password? "}
-                <button
-                  type="button"
-                  className="text-btn"
-                  disabled={busy}
-                  onClick={() => {
-                    setAuthMode(
-                      authMode === "signup" || authMode === "reset"
-                        ? "login"
-                        : "signup",
-                    );
-                    setAuthError("");
-                    setAuthInfo("");
-                  }}
-                >
-                  {authMode === "login" ? "Create an account" : "Log in"}
-                </button>
-              </p>
-            )}
-            <div className="form-footnote">
-              <ShieldCheck size={16} /> Credits track friendly IOUs. SideBet
-              doesn’t process payments.
-            </div>
-          </form>
+          />
         </Modal>
       )}
       {modal === "create" && state && (

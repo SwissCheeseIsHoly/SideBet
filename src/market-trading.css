@@ -1,0 +1,229 @@
+.market-desk {
+  --market-line: #33343b;
+  --market-note: #b4b6c0;
+  --market-red: #ff414d;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  color: #f5f5f7;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.market-caption,
+.market-caption span,
+.market-quote > div,
+.market-result,
+.market-actions,
+.market-value,
+.market-history summary,
+.market-history > div,
+.market-quote b,
+.market-submit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.market-caption,
+.market-quote > div,
+.market-history > div,
+.market-result {
+  justify-content: space-between;
+}
+.market-caption {
+  flex-wrap: wrap;
+}
+.market-caption h3 {
+  font-size: 17px;
+}
+.market-caption span,
+.market-hint,
+.market-stats span,
+.market-picks small {
+  font-size: 12px;
+  color: var(--market-note);
+  line-height: 1.5;
+}
+.market-picks,
+.market-stats,
+.market-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.market-picks button {
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--market-line);
+  background: #191a20;
+  text-align: left;
+  padding: 14px;
+  color: inherit;
+}
+.market-picks button > span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 660;
+  align-items: center;
+  gap: 6px;
+}
+.market-picks button > strong {
+  font-size: clamp(22px, 5vw, 28px);
+  letter-spacing: -0.04em;
+}
+.market-picks button[aria-pressed="true"] {
+  border-color: var(--market-red);
+  background: linear-gradient(115deg, #38181f, #20151b);
+}
+.market-picks button[aria-pressed="true"] svg {
+  color: #ff6a70;
+}
+.market-desk button:not(:disabled):hover {
+  filter: brightness(1.2);
+}
+.market-picks button:disabled {
+  opacity: 1;
+}
+.market-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 13px;
+  border-block: 1px solid var(--market-line);
+}
+.market-stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.market-stats b {
+  font-size: 16px;
+}
+.market-ticket {
+  display: grid;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+  background: #191a20;
+}
+.market-toggle {
+  background: #0e0f12;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 4px;
+}
+.market-ticket button {
+  min-height: 41px;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #2b2c33;
+  color: #f5f5f7;
+}
+.market-toggle button[aria-pressed="false"] {
+  background: none;
+  color: var(--market-note);
+}
+.market-ticket label {
+  font-size: 13px;
+  font-weight: 630;
+}
+.market-value input {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 680;
+  padding: 10px 12px;
+  border: 1px solid #474952;
+  border-radius: 8px;
+  background: #101114;
+  color: #fff;
+}
+.market-value button {
+  min-width: 48px;
+  white-space: nowrap;
+}
+.market-quote {
+  display: grid;
+  gap: 9px;
+  border-top: 1px dashed #41424a;
+  padding-top: 13px;
+  margin-block: 2px;
+  font-size: 13px;
+  color: var(--market-note);
+}
+.market-quote b,
+.market-history b {
+  font-weight: 630;
+  white-space: nowrap;
+  color: #f5f5f7;
+}
+.market-quote > div:last-child,
+.market-review {
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+}
+.market-notice {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #ff9fa6;
+}
+.market-ticket .market-submit {
+  min-height: 46px;
+  background: #d71e30;
+  font-size: 14px;
+  color: #fff;
+  justify-content: center;
+  flex: 1;
+}
+.market-history {
+  font-size: 13px;
+  color: var(--market-note);
+}
+.market-history > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--market-line);
+}
+.market-history summary {
+  min-height: 40px;
+  cursor: pointer;
+  font-weight: 660;
+}
+.market-history summary::-webkit-details-marker {
+  display: none;
+}
+.market-history summary svg:last-child {
+  margin-left: auto;
+}
+.market-history[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+@media (max-width: 480px) {
+  .market-value button,
+  .market-ticket .market-submit {
+    padding-inline: 9px;
+  }
+  .market-ticket,
+  .market-picks button {
+    padding: 11px;
+  }
+  .market-stats b,
+  .market-ticket .market-submit {
+    font-size: 13px;
+  }
+  .market-stats span,
+  .market-picks small {
+    font-size: 11px;
+  }
+  .market-quote > div {
+    flex-wrap: wrap;
+  }
+  .market-toggle button {
+    padding-inline: 5px;
+  }
+}

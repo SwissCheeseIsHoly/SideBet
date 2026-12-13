@@ -1,3 +1,4 @@
+import { seedMarket, settleDemoMarket, tradeDemoMarket } from "./demo-market";
 import type { Action, Bet, CreateBetInput, Profile, Snapshot } from "./types";
 
 const STORAGE_KEY = "sidebet_v5_demo";
@@ -85,7 +86,7 @@ function seed(): Snapshot {
     resolution_note: "Good game, everyone!",
     created_at: ago(days + 1),
   });
-  return {
+  const snapshot: Snapshot = {
     profile,
     profiles,
     friendships: [
@@ -371,6 +372,8 @@ function seed(): Snapshot {
       },
     ],
   };
+  seedMarket(snapshot);
+  return snapshot;
 }
 
 function save(snapshot: Snapshot): void {
@@ -410,6 +413,11 @@ export function getDemoSnapshot(): Snapshot {
         )
       ) {
         memory = stored.snapshot;
+        // Upgrade saved demos without discarding previous picks or balances.
+        if (!memory.bets.some((b) => b.id === "bet-three-pointer")) {
+          seedMarket(memory);
+          save(memory);
+        }
       }
     }
   } catch {
@@ -478,6 +486,8 @@ function settleResult(snapshot: Snapshot, bet: Bet): void {
     )
   )
     return;
+  if (bet.market_kind === "lmsr")
+    return settleDemoMarket(snapshot, bet, VIEWER);
   const winners = joined
     .filter((p) => p.option === bet.outcome)
     .sort((a, b) => a.user_id.localeCompare(b.user_id));
@@ -627,13 +637,26 @@ export async function runDemoAction(
         40,
       );
       const stake = amount(input.stake);
-      const deadline = new Date(input.deadline);
+      if (
+        input.market_kind != null &&
+        !["fixed", "lmsr"].includes(input.market_kind)
+      )
+        throw new Error("Choose a valid bet type.");
+      const market = input.market_kind === "lmsr";
+      const liquidity = market ? amount(input.liquidity) : null;
+      if (market && (input.accept_backing !== true || liquidity! < 10))
+        throw new Error(
+          "Accept the host backing limit of at least 10 credits.",
+        );
+      const deadline = input.deadline == null ? null : new Date(input.deadline);
       const latest = new Date();
       latest.setFullYear(latest.getFullYear() + 1);
       if (
-        !Number.isFinite(deadline.getTime()) ||
-        deadline.getTime() <= Date.now() ||
-        deadline > latest
+        deadline !== null &&
+        (typeof input.deadline !== "string" ||
+          !Number.isFinite(deadline.getTime()) ||
+          deadline.getTime() <= Date.now() ||
+          deadline > latest)
       )
         throw new Error(
           "Choose a future time for picks to close within one year.",
@@ -674,7 +697,11 @@ export async function runDemoAction(
         description,
         category,
         stake,
-        deadline: deadline.toISOString(),
+        deadline: deadline?.toISOString() ?? null,
+        market_kind: market ? "lmsr" : "fixed",
+        liquidity,
+        market_version: 0,
+        quantities: market ? options.map(() => 0) : null,
         options,
         outcome: null,
         resolution_note: "",
@@ -690,6 +717,18 @@ export async function runDemoAction(
           status: "invited" as const,
         })),
       );
+      if (market)
+        tradeDemoMarket(snapshot, snapshot.bets[0], VIEWER, {
+          side: "buy",
+          option_index: options.indexOf(option),
+          budget: stake,
+          expected_version: 0,
+          request_id: uid(),
+        });
+      break;
+    }
+    case "trade_market": {
+      tradeDemoMarket(snapshot, getBet(), VIEWER, payload);
       break;
     }
     case "join_bet":
@@ -697,12 +736,20 @@ export async function runDemoAction(
       const bet = getBet();
       if (
         bet.status !== "open" ||
-        new Date(bet.deadline).getTime() <= Date.now()
+        (bet.deadline !== null &&
+          new Date(bet.deadline).getTime() <= Date.now())
       )
         throw new Error("Picks are closed for this bet.");
       const participant = snapshot.participants.find(
         (p) => p.bet_id === id && p.user_id === VIEWER,
       )!;
+      if (
+        bet.market_kind === "lmsr" &&
+        (action === "join_bet" || participant.status === "joined")
+      )
+        throw new Error(
+          "Buy shares to join. Players who cash out still vote on the result.",
+        );
       if (action === "decline_bet") {
         if (bet.creator_id === VIEWER)
           throw new Error(
@@ -727,6 +774,14 @@ export async function runDemoAction(
       if (bet.status !== "open")
         throw new Error("Only an open bet can be locked or cancelled.");
       if (
+        action === "cancel_bet" &&
+        bet.market_kind === "lmsr" &&
+        snapshot.market_trades?.some(
+          (t) => t.bet_id === id && t.user_id !== VIEWER,
+        )
+      )
+        throw new Error("You cannot cancel after a guest has traded.");
+      if (
         action === "lock_bet" &&
         snapshot.participants.filter(
           (p) => p.bet_id === id && p.status === "joined",
@@ -743,6 +798,7 @@ export async function runDemoAction(
         bet.status !== "locked" &&
         !(
           bet.status === "open" &&
+          bet.deadline !== null &&
           new Date(bet.deadline).getTime() <= Date.now()
         )
       )
