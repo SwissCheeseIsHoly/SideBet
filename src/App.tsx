@@ -10,7 +10,7 @@ import {
 import AdminPanel from "./AdminPanel";
 import { AccountDeletion, verifyPassword } from "./AccountDeletion";
 import FrontDoor, { Brand } from "./FrontDoor";
-import { nextSportIndex, rememberSport, sports } from "./sports";
+import { chooseSport, sports, type Sport } from "./sports";
 import { SportShot } from "./SportShot";
 import { CreditInput } from "./CreditInput";
 import { marketPrices, quoteBuy } from "./market";
@@ -218,13 +218,8 @@ export default function App() {
   const [mode, setMode] = useState<"loading" | "landing" | "demo" | "live">(
     "loading",
   );
-  const [sportIndex, setSportIndex] = useState(0);
-  const sport = sports[sportIndex];
-  function changeSport(step: number) {
-    const next = (sportIndex + step + sports.length) % sports.length;
-    rememberSport(next);
-    setSportIndex(next);
-  }
+  const [sport, setSport] = useState<Sport>(sports[0]);
+  const visitorSport = useRef<Sport | undefined>(undefined);
   const [state, setState] = useState<Snapshot | null>(null),
     [page, setPage] = useState("home");
   const [modal, setModal] = useState<
@@ -258,14 +253,19 @@ export default function App() {
     recovering = useRef(false);
   function enterMode(next: typeof mode, userId: string | null = null) {
     if (scope.current.mode !== next || scope.current.userId !== userId) {
-      // Pick once per visit. Keep the cover through login, auth refreshes,
-      // demo navigation and returning from the guide. Sign-out starts a new visit.
+      // Only a new visit, sign-out or a change of player draws a new cover.
+      // Repeated SIGNED_IN events for the same session never reach here.
       if (
         scope.current.mode === "loading" ||
-        (scope.current.mode === "live" &&
-          (next === "landing" || next === "live"))
+        scope.current.mode === "live" ||
+        next === "live"
       ) {
-        setSportIndex(nextSportIndex());
+        const cover = chooseSport(
+          userId,
+          userId ? visitorSport.current : undefined,
+        );
+        visitorSport.current = userId ? undefined : cover;
+        setSport(cover);
       }
       scope.current = {
         mode: next,
@@ -1001,8 +1001,7 @@ export default function App() {
         </main>
       ) : mode === "landing" || page === "how-it-works" ? (
         <FrontDoor
-          sportIndex={sportIndex}
-          changeSport={changeSport}
+          sport={sport}
           guide={page === "how-it-works"}
           invited={!!inviteCode}
           signedIn={mode !== "landing"}

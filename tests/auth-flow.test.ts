@@ -524,46 +524,49 @@ it("keeps a sport through sign-in and refresh, and rotates for the next login", 
     document
       .querySelector<HTMLImageElement>("img.sport-shot")
       ?.getAttribute("src");
-  expect(shot()).toBe("./sports/pole-vault.webp");
+  const first = shot();
+  expect(first).toMatch(/^\.\/sports\//);
+  expect(first).not.toContain("mountain-biking");
   await act(async () => notify("SIGNED_IN", session));
   await settle();
-  expect(shot()).toBe("./sports/pole-vault.webp");
+  expect(shot()).toBe(first);
   await act(async () => notify("SIGNED_IN", session));
   await settle();
-  expect(shot()).toBe("./sports/pole-vault.webp");
+  expect(shot()).toBe(first);
   await act(async () => notify("SIGNED_OUT", session));
-  expect(shot()).toBe("./sports/motocross.webp");
+  const second = shot();
+  expect(second).toMatch(/^\.\/sports\//);
+  expect(second).not.toBe(first);
   await act(async () => notify("SIGNED_IN", session));
   await settle();
-  expect(shot()).toBe("./sports/motocross.webp");
+  expect(shot()).toBe(second);
 });
 
-it("matches each shot to the question and carries a new choice into a demo draft", async () => {
-  localStorage.setItem("sidebet_home_sport", "hurdles");
+it("shows one cover without carousel controls and carries its question into a demo draft", async () => {
   await render("/SideBet/");
+  const { sports } = await import("../src/sports");
+  const images = document.querySelectorAll("img.sport-shot");
+  expect(images).toHaveLength(1);
+  expect(
+    document.querySelector(
+      '[aria-label="Next sport"],[aria-label="Previous sport"],.sport-controls',
+    ),
+  ).toBeNull();
+  const current = sports.find(
+    (s) => images[0].getAttribute("src") === "./sports/" + s.id + ".webp",
+  )!;
+  expect(document.querySelector(".sample-pick h2")?.textContent).toBe(
+    current.question,
+  );
   const click = async (selector: string) =>
     act(async () =>
       document.querySelector<HTMLButtonElement>(selector)!.click(),
     );
-  await click(".sample-sides button");
-  expect(document.querySelector(".sample-return")).toBeTruthy();
-  await click('button[aria-label="Next sport"]');
-  expect(document.querySelector(".sample-return")).toBeNull();
-  expect(document.querySelector("img.sport-shot")?.getAttribute("src")).toBe(
-    "./sports/cliff-diving.webp",
-  );
-  expect(document.querySelector(".sample-pick h2")?.textContent).toMatch(
-    /dive/,
-  );
-  await click('button[aria-label="Previous sport"]');
-  expect(document.querySelector(".sample-pick h2")?.textContent).toMatch(
-    /kickflips/,
-  );
   await click(".sample-sides button:last-child");
   await click(".sample-return button");
   expect(
     document.querySelector<HTMLInputElement>('input[name="title"]')?.value,
-  ).toMatch(/kickflips/);
+  ).toBe(current.question);
   expect(document.querySelector<HTMLInputElement>("#stake")?.value).toBe("10");
   expect(
     document.querySelector<HTMLInputElement>('[aria-label="Choose outcome 2"]')

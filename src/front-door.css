@@ -133,6 +133,7 @@
   width: 110%;
   height: auto;
   margin-left: -4%;
+  margin-bottom: 14px;
   pointer-events: none;
   mask-image:
     linear-gradient(
@@ -159,54 +160,6 @@
       transform: none;
     }
   }
-}
-.sport-controls {
-  display: flex;
-  position: relative;
-  align-items: center;
-  gap: 8px;
-  margin: -3% 0 16px;
-}
-.sport-controls button {
-  height: 40px;
-  width: 40px;
-  border: 1px solid #ffffff45;
-  border-radius: 50%;
-  background: #0b0b0dbd;
-  justify-content: center;
-}
-.sport-controls button:hover {
-  background: #242426;
-  border-color: #eee;
-  color: white;
-}
-.sport-caption {
-  display: flex;
-  align-items: baseline;
-  margin-left: 9px;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
-  color: #a5a5ad;
-  font-size: 12px;
-  font-weight: 600;
-}
-.sport-caption b {
-  color: #fff;
-  font-size: 14px;
-}
-.sport-caption strong {
-  margin-left: 12px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1.7px;
-  color: #eee;
-}
-.sport-controls::after {
-  content: "";
-  height: 1px;
-  background: #343438;
-  flex: 1;
-  margin-left: 10px;
 }
 .pitch {
   position: relative;
@@ -498,9 +451,6 @@
   .sample-meta {
     justify-content: space-between;
   }
-  .sport-controls {
-    margin: -2% 0 12px;
-  }
   .showdown .frame {
     grid-template-columns: 46% 54%;
   }
@@ -563,13 +513,6 @@
   .pitch h1 {
     font-size: 8.4vw;
   }
-  .sport-caption {
-    margin-left: 2px;
-  }
-  .sport-caption strong {
-    letter-spacing: 1px;
-    margin-left: 3px;
-  }
 }
 @media (max-width: 680px) {
   .public-nav .frame {
@@ -605,26 +548,6 @@
     grid-row: 3;
     margin: 0 auto;
     width: min(100%, 460px);
-  }
-  .sport-controls {
-    grid-row: 4;
-    margin: -6px 0 0;
-  }
-  .sport-controls button {
-    height: 42px;
-    width: 42px;
-  }
-  .sport-caption {
-    margin-left: 4px;
-    gap: 5px;
-  }
-  .sport-caption strong {
-    font-size: 11px;
-    margin-left: 5px;
-    letter-spacing: 1px;
-  }
-  .sport-controls::after {
-    margin-left: 0;
   }
   .kick {
     font-size: 10px;
@@ -709,13 +632,6 @@
   }
 }
 @media (max-width: 370px) {
-  .sport-caption strong {
-    letter-spacing: 0.5px;
-    font-size: 10px;
-  }
-  .sport-controls::after {
-    display: none;
-  }
   .pitch .front-actions svg {
     display: none;
   }

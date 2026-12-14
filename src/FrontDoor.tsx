@@ -13,7 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import { SportShot } from "./SportShot";
-import { sports, type Sport } from "./sports";
+import type { Sport } from "./sports";
 import type { BetPreset } from "./types";
 import { marketPrices, quoteBuy } from "./market";
 import "./front-door.css";
@@ -166,8 +166,7 @@ function SamplePick({
 }
 
 type Props = {
-  sportIndex: number;
-  changeSport: (step: number) => void;
+  sport: Sport;
   guide: boolean;
   signedIn: boolean;
   invited: boolean;
@@ -178,8 +177,7 @@ type Props = {
   navigate: (page: string) => void;
 };
 export default function FrontDoor({
-  sportIndex,
-  changeSport,
+  sport,
   guide,
   signedIn,
   invited,
@@ -192,7 +190,6 @@ export default function FrontDoor({
   useEffect(() => {
     if (window.scrollY) window.scrollTo(0, 0);
   }, [guide]);
-  const sport = sports[sportIndex];
   const home = () => navigate("home");
   const how = () => navigate("how-it-works");
   return (
@@ -306,35 +303,6 @@ export default function FrontDoor({
               </div>
               <div className="sport-feature">
                 <SportShot sport={sport} />
-                <div
-                  className="sport-controls"
-                  role="group"
-                  aria-label="Featured sports"
-                >
-                  <button
-                    type="button"
-                    aria-label="Previous sport"
-                    onClick={() => changeSport(-1)}
-                  >
-                    <ArrowLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next sport"
-                    onClick={() => changeSport(1)}
-                  >
-                    <ArrowRight size={18} />
-                  </button>
-                  <span
-                    className="sport-caption"
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    <b>{String(sportIndex + 1).padStart(2, "0")}</b>
-                    <span>/ {String(sports.length).padStart(2, "0")}</span>
-                    <strong>{sport.label}</strong>
-                  </span>
-                </div>
                 <SamplePick key={sport.id} sport={sport} onDemo={onDemo} />
               </div>
             </div>
