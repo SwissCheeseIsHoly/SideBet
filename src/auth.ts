@@ -40,8 +40,12 @@ export function authErrorMessage(error: unknown): string {
     return "New signups are unavailable right now. Please try later or let the SideBet host know.";
   if (code === "otp_expired")
     return "This email link has expired or was already used. Request a new link or log in.";
+  if (code === "same_password")
+    return "Choose a new password that’s different from your current one.";
   if (code === "weak_password")
-    return "Choose a stronger password with a mix of letters, numbers, and symbols.";
+    return "Choose a stronger password. " + passwordGuidance;
+  if (code === "session_not_found" || code === "session_expired")
+    return "Your session expired. Return to Log in and choose Forgot password? for a new link.";
   if (
     /failed to fetch|load failed|networkerror|network request failed/i.test(
       message,
@@ -64,21 +68,27 @@ export function resendWaitSeconds(error: unknown): number {
 
 export type AuthMode = "signup" | "login" | "confirm" | "reset" | "recovery";
 
-export const passwordLength = 10;
+export const passwordLength = 6;
+export const passwordGuidance = `Use at least ${passwordLength} characters, including an uppercase letter and a number.`;
 
 export function validateAuthInput(
   mode: AuthMode,
   { email, password, name }: { email: string; password: string; name: string },
 ): string {
-  if (mode === "signup" && !name.trim())
-    return "Enter a name your friends will recognize.";
+  if (
+    mode === "signup" &&
+    (!name.trim() || Array.from(name.trim()).length > 60)
+  )
+    return "Enter a display name of 1 to 60 characters.";
   if (mode !== "recovery" && !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(email.trim()))
     return "Check your email address, including the part after @.";
   if (
     (mode === "signup" || mode === "recovery") &&
-    password.length < passwordLength
+    (Array.from(password).length < passwordLength ||
+      !/[A-Z]/.test(password) ||
+      !/[0-9]/.test(password))
   )
-    return `Use at least ${passwordLength} characters for your SideBet password.`;
+    return passwordGuidance;
   return "";
 }
 
@@ -97,6 +107,13 @@ export function authLinkKind(hash: string, search: string) {
   }
   return null;
 }
+
+// Capture the callback before the Supabase client starts initialization. It can
+// consume the URL before the rest of the application has finished importing.
+export const initialAuthLink =
+  typeof window === "undefined"
+    ? null
+    : authLinkKind(location.hash, location.search);
 
 export function withoutAuthError(url: URL): string {
   for (const key of [

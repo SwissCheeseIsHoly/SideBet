@@ -539,7 +539,10 @@ export async function runDemoAction(
   };
   switch (action) {
     case "update_profile": {
-      const display_name = text(payload, "display_name", 1, 60);
+      const display_name = text(payload, "display_name", 1, 60).replace(
+        /\s+/g,
+        " ",
+      );
       const handle = text(payload, "handle", 3, 32).toLowerCase();
       if (!/^[a-z0-9_]{3,32}$/.test(handle))
         throw new Error(
@@ -551,6 +554,16 @@ export async function runDemoAction(
         )
       )
         throw new Error("That handle is already in use.");
+      if (
+        snapshot.profiles.some(
+          (p) =>
+            p.id !== VIEWER &&
+            [p.display_name.toLowerCase(), p.handle.toLowerCase()].some(
+              (key) => key === display_name.toLowerCase() || key === handle,
+            ),
+        )
+      )
+        throw new Error("That display name or username is already taken.");
       const bio = text(payload, "bio", 0, 240);
       const avatar_color = text(payload, "avatar_color", 4, 20);
       if (!/^#[0-9a-f]{6}$/i.test(avatar_color))

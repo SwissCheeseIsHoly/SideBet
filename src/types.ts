@@ -69,6 +69,8 @@ export interface Comment {
   created_at: string;
 }
 export interface Snapshot {
+  is_admin?: boolean;
+  suspended?: boolean;
   profile: Profile;
   profiles: Profile[];
   friendships: Friendship[];

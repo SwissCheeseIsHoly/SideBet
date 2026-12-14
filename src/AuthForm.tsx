@@ -5,6 +5,7 @@ import {
   authErrorCode,
   authErrorMessage,
   passwordLength,
+  passwordGuidance,
   resendWaitSeconds,
   savePreference,
   validateAuthInput,
@@ -35,6 +36,7 @@ interface Props {
   inviteCode: string;
   onRecovered: () => void;
   linkError: boolean;
+  recoveryUserId?: string | null;
 }
 
 export function AuthForm({
@@ -43,6 +45,7 @@ export function AuthForm({
   inviteCode,
   onRecovered,
   linkError,
+  recoveryUserId,
 }: Props) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -50,7 +53,7 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(
     linkError
-      ? "That email link expired or was already used. Try logging in, request a fresh confirmation, or reset your password."
+      ? "That link expired or was already used. For a new reset link, select Forgot password? For a new signup link, select Resend confirmation email."
       : "",
   );
   const [info, setInfo] = useState("");
@@ -90,7 +93,9 @@ export function AuthForm({
     if (submitting.current || waiting) return;
     const values = new FormData(event.currentTarget);
     const address = String(values.get("email") || "").trim();
-    const displayName = String(values.get("display_name") || "").trim();
+    const displayName = String(values.get("display_name") || "")
+      .trim()
+      .replace(/\s+/g, " ");
     const password = String(values.get("password") || "");
     const redirect = location.origin + location.pathname;
     const invalid = validateAuthInput(mode, {
@@ -101,11 +106,33 @@ export function AuthForm({
     setInfo("");
     setError(invalid);
     if (invalid) return;
+    if (mode === "recovery" && password !== values.get("confirm_password")) {
+      setError(
+        "The two passwords don’t match. Enter the same new password twice.",
+      );
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     if (mode !== "recovery") setEmail(address);
     try {
       if (mode === "signup") {
+        const { data: available, error: nameError } = await supabase.rpc(
+          "sb_name_available",
+          { candidate: displayName },
+        );
+        if (nameError || typeof available !== "boolean") {
+          setError(
+            "We couldn’t check the display name. Try again in a moment.",
+          );
+          return;
+        }
+        if (!available) {
+          setError(
+            "That display name is taken. Try another name or add a number.",
+          );
+          return;
+        }
         if (inviteCode) savePreference("sidebet_pending_invite", inviteCode);
         const { data, error } = await supabase.auth.signUp({
           email: address,
@@ -144,9 +171,21 @@ export function AuthForm({
         if (error) throw error;
         pause(address);
         setInfo(
-          "If this account exists, check your inbox and spam folder for a password reset link.",
+          "If that email has a SideBet account, we’ve sent a reset link. Check your inbox and spam folder. Open the newest link to choose your new password.",
         );
-      } else {
+      } else if (mode === "recovery") {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (
+          sessionError ||
+          !recoveryUserId ||
+          data.session?.user.id !== recoveryUserId ||
+          data.session.user.is_anonymous
+        ) {
+          setError(
+            "The reset session ended. Close this window and use Forgot password? on the login screen to request a new link.",
+          );
+          return;
+        }
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         onRecovered();
@@ -189,12 +228,15 @@ export function AuthForm({
           Display name
           <input
             name="display_name"
-            placeholder="How friends know you"
+            placeholder="Choose a unique name"
             required
             maxLength={60}
             autoComplete="name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError("");
+            }}
             disabled={busy}
           />
         </label>
@@ -253,17 +295,36 @@ export function AuthForm({
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                mode === "recovery"
+                  ? showPassword
+                    ? "Hide passwords"
+                    : "Show passwords"
+                  : showPassword
+                    ? "Hide password"
+                    : "Show password"
+              }
             >
               {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </div>
           {mode !== "login" && (
-            <small id="password-guidance">
-              Use at least {passwordLength} characters.
-            </small>
+            <small id="password-guidance">{passwordGuidance}</small>
           )}
         </div>
+      )}
+      {mode === "recovery" && (
+        <label>
+          Confirm new password
+          <input
+            name="confirm_password"
+            type={showPassword ? "text" : "password"}
+            required
+            minLength={passwordLength}
+            autoComplete="new-password"
+            disabled={busy}
+          />
+        </label>
       )}
       {mode === "confirm" && (
         <div className="auth-next">

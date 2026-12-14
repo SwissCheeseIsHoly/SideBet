@@ -19,11 +19,15 @@ The frontend cannot create its own production schema. Apply [202610010001_sidebe
 
 Read the migration before running it against a project containing existing data. The migration supplies the app's tables, row-level security policies, and authenticated application functions. Do not disable row-level security to work around an error. Do not run the frontend with a privileged key.
 
-The hosted project already has the October social migration and the December private market and account access migrations. These steps are for a fresh installation. Do not re-run the installed migrations. Original local-storage data is not automatically migrated into shared accounts.
+The hosted project already has the October social migration and the December private market, account access, admin and explicit account policy migrations. These steps are for a fresh installation. Do not re-run the installed migrations. Original local-storage data is not automatically migrated into shared accounts.
 
 ## 3. Configure email authentication
 
 In Supabase **Authentication**, enable email/password sign-in. If email confirmation is enabled, a new user must follow the confirmation email before signing in. The application does not require anonymous sign-ins.
+
+The signup and password recovery forms require at least six characters, an uppercase letter and a digit. Verify that your hosted Email provider accepts and enforces the same rules. Website validation alone cannot control requests made directly to the Auth service. Keep the recovery link directed to the HTTPS base URL. The app recognizes the authenticated recovery session and shows a dedicated password form. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
+
+After installing the migrations, follow the [owner guide](ADMIN.md) to assign a verified owner. The public repository contains no preassigned owner ID.
 
 The following URLs were saved in **Authentication → URL Configuration** on October 1, 2026:
 

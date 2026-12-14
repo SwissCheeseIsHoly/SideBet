@@ -68,6 +68,18 @@ const questions = [
     "Existing fixed bets keep the same stake per person. Each losing stake is split among the winners. You can change your pick until the lock.",
   ],
   [
+    "Who can see my information?",
+    "Only the players invited to a bet can participate. To help with accounts and moderation, the site owner can review sign-in email addresses, account status, bet titles, hosts, player counts, activity and dispute reports. The admin dashboard doesn’t show passwords, private comments or payment notes.",
+  ],
+  [
+    "How do I reset my password?",
+    "Select Log in, then Forgot password? Enter your account email and open the newest reset link. Choose a new password and type it twice. Never share the link.",
+  ],
+  [
+    "How do I delete my account?",
+    "Finish any active bets and settle outstanding credits first. Open Profile, choose Delete account, enter your current password and type DELETE. Your login, profile details, friendships and comments are removed. Shared bet and settlement records remain under a deleted-player label.",
+  ],
+  [
     "What if my email link doesn’t work?",
     "Try logging in with the email and password you used to sign up. If you still need to verify, request a new link and open only the newest one. Check spam or junk. If you switched devices, open your friend’s invitation again once you’re signed in.",
   ],

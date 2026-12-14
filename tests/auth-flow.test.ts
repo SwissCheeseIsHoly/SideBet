@@ -7,7 +7,13 @@ const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signUp: vi.fn(),
   resend: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
+  getUser: vi.fn(),
+  signInWithPassword: vi.fn(),
+  signOut: vi.fn(),
 }));
+const rpc = vi.hoisted(() => vi.fn());
 const profile = {
   id: "confirmed-user",
   display_name: "Avery Cole",
@@ -32,7 +38,7 @@ const loadSnapshot = vi.fn(async () => ({
   market_trades: [],
 }));
 vi.mock("../src/data", () => ({
-  supabase: { auth },
+  supabase: { auth, rpc },
   loadSnapshot,
   runAction: vi.fn(),
 }));
@@ -52,6 +58,7 @@ beforeEach(() => {
     notify = listener;
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   });
+  rpc.mockResolvedValue({ data: true, error: null });
   auth.initialize.mockResolvedValue({ error: null });
   auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
 });
@@ -96,11 +103,14 @@ it("signs in after a confirmation in another tab and opens the pending friend in
   await act(async () => {
     type("display_name", "Avery Cole");
     type("email", "avery@example.test");
-    type("password", "test-password");
+    type("password", "TestA1");
   });
   await act(async () =>
     document.querySelector<HTMLFormElement>(".auth-panel")!.requestSubmit(),
   );
+  expect(rpc).toHaveBeenCalledWith("sb_name_available", {
+    candidate: "Avery Cole",
+  });
   expect(auth.signUp).toHaveBeenCalledWith(
     expect.objectContaining({
       email: "avery@example.test",
@@ -217,7 +227,7 @@ it("opens signup and accepts the invite when the browser blocks site preferences
     await act(async () => {
       type("display_name", "Avery Cole");
       type("email", "avery@example.test");
-      type("password", "test-password");
+      type("password", "TestA1");
     });
     await act(async () =>
       document.querySelector<HTMLFormElement>(".auth-panel")!.requestSubmit(),
@@ -285,4 +295,224 @@ it("offers an immediate profile retry after a failed invite load and keeps the c
       ?.value,
   ).toBe("SB-XYZ");
   expect(location.hash).toBe("#home");
+});
+
+async function submitAuth() {
+  await act(async () =>
+    document.querySelector<HTMLFormElement>(".auth-panel")!.requestSubmit(),
+  );
+}
+
+it("prevents signup with a duplicate display name and keeps the form ready for a correction", async () => {
+  rpc.mockResolvedValueOnce({ data: false, error: null });
+  auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+  await render("/SideBet/#invite/SB-ABC");
+  await act(async () => {
+    type("display_name", "  Avery   Cole ");
+    type("email", "avery@example.test");
+    type("password", "TestA1");
+  });
+  await submitAuth();
+  expect(rpc).toHaveBeenCalledWith("sb_name_available", {
+    candidate: "Avery Cole",
+  });
+  expect(auth.signUp).not.toHaveBeenCalled();
+  expect(
+    document.querySelector(".auth-panel [role=alert]")?.textContent,
+  ).toMatch(/name is taken/);
+  await act(async () => type("display_name", "Avery Cole 2"));
+  await submitAuth();
+  expect(auth.signUp).toHaveBeenCalledWith(
+    expect.objectContaining({
+      options: expect.objectContaining({
+        data: { display_name: "Avery Cole 2" },
+      }),
+    }),
+  );
+});
+
+it("never submits signup or leaks backend details when name availability is unavailable", async () => {
+  rpc.mockResolvedValueOnce({
+    data: null,
+    error: { message: "backend details" },
+  });
+  await render("/SideBet/#invite/SB-ABC");
+  await act(async () => {
+    type("display_name", "Avery");
+    type("email", "avery@example.test");
+    type("password", "TestA1");
+  });
+  await submitAuth();
+  expect(auth.signUp).not.toHaveBeenCalled();
+  expect(
+    document.querySelector(".auth-panel [role=alert]")?.textContent,
+  ).toMatch(/couldn’t check/);
+  expect(document.body.textContent).not.toContain("backend details");
+});
+
+it("offers Forgot password after a stale link, keeps the email and sends one recovery request to the safe app path", async () => {
+  auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+  await render("/SideBet/?error_code=otp_expired");
+  await act(async () => type("email", "avery@example.test"));
+  const forgot = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".auth-panel button"),
+  ).find((b) => b.textContent === "Forgot password?");
+  await act(async () => forgot!.click());
+  expect(document.querySelector(".auth-panel [name=password]")).toBeNull();
+  expect(
+    document.querySelector(".auth-panel button[type=submit]")?.textContent,
+  ).toContain("Send reset link");
+  await submitAuth();
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith(
+    "avery@example.test",
+    {
+      redirectTo: location.origin + "/SideBet/",
+    },
+  );
+  expect(
+    document.querySelector(".auth-panel [role=status]")?.textContent,
+  ).toMatch(/If that email.*newest link/);
+  await submitAuth();
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledOnce();
+  expect(auth.updateUser).not.toHaveBeenCalled();
+});
+
+it("requires a matching compliant password and saves the new one for the recovered user", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  auth.updateUser.mockResolvedValue({ data: { user: profile }, error: null });
+  await render("/SideBet/#type=recovery&access_token=fixture");
+  await settle();
+  await act(async () => {
+    type("password", "testa1");
+    type("confirm_password", "testa1");
+  });
+  await submitAuth();
+  expect(
+    document.querySelector(".auth-panel [role=alert]")?.textContent,
+  ).toMatch(/uppercase/);
+  await act(async () => type("password", "TestA1"));
+  await submitAuth();
+  expect(
+    document.querySelector(".auth-panel [role=alert]")?.textContent,
+  ).toMatch(/don’t match/);
+  expect(auth.updateUser).not.toHaveBeenCalled();
+  await act(async () => type("confirm_password", "TestA1"));
+  await submitAuth();
+  expect(auth.updateUser).toHaveBeenCalledOnce();
+  expect(auth.updateUser).toHaveBeenCalledWith({ password: "TestA1" });
+  expect(document.querySelector(".auth-panel")).toBeNull();
+  expect(document.body.textContent).toContain("Password updated");
+});
+
+it("does not reset another user's password after switching accounts in a second tab", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  await render("/SideBet/#type=recovery&access_token=fixture");
+  await settle();
+  auth.getSession.mockResolvedValue({
+    data: { session: { user: { id: "other-user" } } },
+    error: null,
+  });
+  await act(async () => {
+    type("password", "TestA1");
+    type("confirm_password", "TestA1");
+  });
+  await submitAuth();
+  expect(auth.updateUser).not.toHaveBeenCalled();
+  expect(
+    document.querySelector(".auth-panel [role=alert]")?.textContent,
+  ).toMatch(/reset session ended/);
+});
+
+it("closes the recovery form immediately when another account signs in", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  await render("/SideBet/#type=recovery&access_token=fixture");
+  await settle();
+  expect(
+    document.querySelector(".auth-panel [name=confirm_password]"),
+  ).not.toBeNull();
+  await act(async () =>
+    notify("SIGNED_IN", { user: { ...profile, id: "other-user" } }),
+  );
+  await settle();
+  expect(document.querySelector(".auth-panel")).toBeNull();
+  expect(auth.updateUser).not.toHaveBeenCalled();
+});
+
+it("denies a player navigating directly to the admin page without fetching admin records", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  await render("/SideBet/#admin");
+  await settle();
+  expect(document.body.textContent).toContain("Owner access required");
+  expect(rpc).not.toHaveBeenCalled();
+  expect(document.querySelector(".admin-gate")).toBeNull();
+});
+
+it("unlocks owner controls only after checking the current account password", async () => {
+  const snapshot = { ...(await loadSnapshot()), is_admin: true };
+  loadSnapshot.mockResolvedValueOnce(snapshot);
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  auth.getUser.mockResolvedValue({
+    data: { user: { ...profile, email: "owner@example.test" } },
+    error: null,
+  });
+  auth.signInWithPassword.mockResolvedValue({
+    data: { session, user: profile },
+    error: null,
+  });
+  rpc.mockResolvedValueOnce({
+    data: { users: [], bets: [], disputes: [], activity: [] },
+    error: null,
+  });
+  await render("/SideBet/#admin");
+  await settle();
+  expect(document.body.textContent).toContain("Unlock dashboard");
+  expect(rpc).not.toHaveBeenCalled();
+  await act(async () => type("password", "fixture"));
+  await act(async () =>
+    document.querySelector<HTMLFormElement>(".admin-gate")!.requestSubmit(),
+  );
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({
+    email: "owner@example.test",
+    password: "fixture",
+  });
+  expect(rpc).toHaveBeenCalledWith("sb_admin_dashboard");
+  expect(document.body.textContent).toContain("Lock dashboard");
+});
+
+it("requires typed confirmation and a valid password before deleting the current player", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  auth.getUser.mockResolvedValue({
+    data: { user: { ...profile, email: "player@example.test" } },
+    error: null,
+  });
+  auth.signInWithPassword
+    .mockResolvedValueOnce({ error: { status: 400 } })
+    .mockResolvedValue({ data: { session, user: profile }, error: null });
+  auth.signOut.mockResolvedValue({ error: null });
+  await render("/SideBet/#profile");
+  await settle();
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(".account-danger button")!
+      .click(),
+  );
+  const form = document.querySelector<HTMLFormElement>(".delete-form")!;
+  expect(
+    form.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled,
+  ).toBe(true);
+  await act(async () => {
+    type("password", "wrong");
+    type("confirmation", "DELETE");
+  });
+  await act(async () => form.requestSubmit());
+  expect(document.body.textContent).toContain("couldn’t verify");
+  expect(rpc).not.toHaveBeenCalled();
+  await act(async () => type("password", "fixture"));
+  await act(async () => form.requestSubmit());
+  expect(rpc).toHaveBeenCalledWith("sb_delete_account", {
+    payload: { id: profile.id, confirmation: "DELETE" },
+  });
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(document.body.textContent).toContain("Your account has been deleted");
+  expect(document.querySelector(".delete-form")).toBeNull();
 });

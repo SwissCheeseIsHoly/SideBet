@@ -1,3 +1,14 @@
+import {
+  authLinkKind,
+  initialAuthLink,
+  readPreference,
+  savePreference,
+  withoutAuthError,
+  type AuthMode,
+} from "./auth";
+
+import AdminPanel from "./AdminPanel";
+import { AccountDeletion, verifyPassword } from "./AccountDeletion";
 import FrontDoor, { Brand } from "./FrontDoor";
 import { CreditInput } from "./CreditInput";
 import { marketPrices, quoteBuy } from "./market";
@@ -41,17 +52,6 @@ import type { Action, Bet, Profile, Snapshot } from "./types";
 import { supabase, loadSnapshot, runAction } from "./data";
 import { getDemoSnapshot, runDemoAction, resetDemo } from "./demo";
 import { AuthForm, authTitles, authSubtitles } from "./AuthForm";
-import {
-  authLinkKind,
-  readPreference,
-  savePreference,
-  withoutAuthError,
-  type AuthMode,
-} from "./auth";
-
-// Capture the callback type before Supabase consumes and clears the fragment.
-const initialAuthLink = authLinkKind(location.hash, location.search);
-
 const categories = [
   "All bets",
   "Sports",
@@ -219,9 +219,10 @@ export default function App() {
   const [state, setState] = useState<Snapshot | null>(null),
     [page, setPage] = useState("home");
   const [modal, setModal] = useState<
-    "create" | "invite" | "auth" | "settle" | null
+    "create" | "invite" | "auth" | "settle" | "delete" | null
   >(null);
   const [authMode, setAuthMode] = useState<AuthMode>("signup");
+  const deleting = useRef(false);
   const [linkError, setLinkError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null),
     [settleFriend, setSettleFriend] = useState("");
@@ -343,6 +344,20 @@ export default function App() {
           !authIntent.current
         )
           return;
+        if (
+          event === "SIGNED_IN" &&
+          lastUserId &&
+          session.user.id !== lastUserId
+        )
+          setModal(null);
+        if (
+          event === "SIGNED_IN" &&
+          recovering.current &&
+          session.user.id !== lastUserId
+        ) {
+          recovering.current = false;
+          setModal(null);
+        }
         if (event === "PASSWORD_RECOVERY") {
           recovering.current = true;
           setLinkError(false);
@@ -482,6 +497,7 @@ export default function App() {
           "balances",
           "profile",
           "activity",
+          "admin",
         ].includes(hash)
       ) {
         setPage(hash || "home");
@@ -598,6 +614,7 @@ export default function App() {
     }
   }
   const close = useCallback(() => {
+    if (deleting.current) return;
     authIntent.current = false;
     recovering.current = false;
     setModal(null);
@@ -605,6 +622,7 @@ export default function App() {
     setError("");
   }, []);
   const me = state?.profile;
+  const isOwner = mode === "live" && state?.is_admin === true;
   const person = (id: string) =>
     id === me?.id ? me : state?.profiles.find((p) => p.id === id);
   const myId = me?.id || "";
@@ -1007,6 +1025,9 @@ export default function App() {
                 { id: "friends", label: "Friends", icon: Users },
                 { id: "balances", label: "Settle up", icon: Wallet },
                 { id: "activity", label: "Inbox", icon: Bell },
+                ...(isOwner
+                  ? [{ id: "admin", label: "Admin", icon: ShieldCheck }]
+                  : []),
               ].map((n) => (
                 <button
                   key={n.id}
@@ -1087,6 +1108,7 @@ export default function App() {
                         balances: "Settle up",
                         profile: "Profile",
                         activity: "Inbox",
+                        admin: "Admin",
                       }[page]
                     }
                   </strong>
@@ -1162,6 +1184,29 @@ export default function App() {
                 </Empty>
               ) : (
                 <>
+                  {state.suspended && (
+                    <p className="form-error" role="status">
+                      New bets, purchases, friend requests and comments are
+                      suspended. You can still sell existing shares before lock,
+                      confirm results and settle up.
+                    </p>
+                  )}
+                  {page === "admin" &&
+                    (isOwner ? (
+                      <AdminPanel
+                        userId={myId}
+                        unlock={(password) => verifyPassword(myId, password)}
+                      />
+                    ) : (
+                      <Empty title="Owner access required">
+                        <button
+                          className="secondary-btn"
+                          onClick={() => navigate("home")}
+                        >
+                          Back to dashboard
+                        </button>
+                      </Empty>
+                    ))}
                   {(page === "home" || page === "bets") && (
                     <>
                       <div className="page-heading">
@@ -1966,15 +2011,19 @@ export default function App() {
                     <>
                       <div className="page-heading">
                         <div>
-                          <span className="eyebrow">
-                            THE PERSON BEHIND THE PREDICTIONS
-                          </span>
-                          <h1>SideBet of the circle.</h1>
-                          <p>
-                            A familiar face. A memorable handle. A friendly
-                            reputation.
-                          </p>
+                          <span className="eyebrow">ACCOUNT SETTINGS</span>
+                          <h1>Your profile</h1>
+                          <p>Choose how friends find you on SideBet.</p>
                         </div>
+                        {isOwner && (
+                          <button
+                            className="secondary-btn"
+                            onClick={() => navigate("admin")}
+                          >
+                            <ShieldCheck size={17} />
+                            Admin dashboard
+                          </button>
+                        )}
                       </div>
                       <div className="profile-grid">
                         <section className="profile-summary panel">
@@ -2007,7 +2056,7 @@ export default function App() {
                           </button>
                         </section>
                         <section className="panel">
-                          <h2>Make yourself at home.</h2>
+                          <h2>Edit profile</h2>
                           <form
                             className="form-stack"
                             key={me?.id}
@@ -2023,12 +2072,16 @@ export default function App() {
                           >
                             <label>
                               Display name
+                              <span className="field-hint">
+                                Choose a unique name. Capitalization and extra
+                                spaces don’t count.
+                              </span>
                               <input
                                 name="display_name"
                                 defaultValue={me?.display_name}
                                 required
-                                minLength={2}
-                                maxLength={40}
+                                minLength={1}
+                                maxLength={60}
                               />
                             </label>
                             <label>
@@ -2083,6 +2136,9 @@ export default function App() {
                                 </label>
                               ))}
                             </fieldset>
+                            {error && !modal && !selected && (
+                              <p className="form-error">{error}</p>
+                            )}
                             <button className="primary-btn" disabled={busy}>
                               {busy ? "Saving…" : "Save profile"}{" "}
                               <Check size={16} />
@@ -2141,6 +2197,23 @@ export default function App() {
                           </button>
                         )}
                       </section>
+                      {mode === "live" && (
+                        <section className="panel account-panel account-danger">
+                          <div>
+                            <h3>Delete account</h3>
+                            <p>
+                              Remove your login and personal profile
+                              permanently.
+                            </p>
+                          </div>
+                          <button
+                            className="secondary-btn"
+                            onClick={() => setModal("delete")}
+                          >
+                            Delete account
+                          </button>
+                        </section>
+                      )}
                     </>
                   )}
                   <footer className="app-footer">
@@ -2163,6 +2236,31 @@ export default function App() {
           {toast}
         </div>
       )}
+      {modal === "delete" && mode === "live" && state && (
+        <Modal
+          title="Delete your account?"
+          subtitle={state.profile.display_name}
+          onClose={close}
+        >
+          <AccountDeletion
+            key={myId}
+            state={state}
+            onPending={(v) => {
+              deleting.current = v;
+            }}
+            onClose={close}
+            onDeleted={() => {
+              if (scope.current.userId && scope.current.userId !== myId) return;
+              savePreference("sidebet_pending_invite", null);
+              savePreference("sidebet_demo", null);
+              enterMode("landing");
+              setModal(null);
+              navigate("home");
+              setToast("Your account has been deleted.");
+            }}
+          />
+        </Modal>
+      )}
       {modal === "auth" && (
         <Modal
           title={authTitles[authMode]}
@@ -2170,7 +2268,12 @@ export default function App() {
           onClose={close}
         >
           <AuthForm
-            key={authMode === "recovery" ? "recovery" : "account"}
+            key={
+              authMode === "recovery"
+                ? "recovery-" + scope.current.userId
+                : "account"
+            }
+            recoveryUserId={scope.current.userId}
             mode={authMode}
             changeMode={setAuthMode}
             inviteCode={inviteCode}
@@ -2795,6 +2898,7 @@ function BetDetail({
   );
   const votes = state.votes.filter((v) => v.bet_id === bet.id && v.approved);
   const comments = state.comments.filter((c) => c.bet_id === bet.id);
+  const [disputing, setDisputing] = useState(false);
   const [outcome, setOutcome] = useState(bet.options[0]),
     [cancelConfirm, setCancelConfirm] = useState(false);
   return (
@@ -3044,34 +3148,77 @@ function BetDetail({
             players have confirmed.
           </p>
           {mine?.status === "joined" && !voted ? (
-            <div className="inline-actions">
-              <button
-                className="primary-btn"
-                disabled={busy}
-                onClick={() =>
-                  action(
-                    "vote_result",
-                    { id: bet.id, approve: true },
-                    "Result confirmation saved",
+            disputing ? (
+              <form
+                className="form-stack"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const note = String(
+                    new FormData(e.currentTarget).get("note") || "",
+                  ).trim();
+                  if (
+                    await action(
+                      "vote_result",
+                      { id: bet.id, approve: false, note },
+                      "Result disputed. Discuss and propose a new outcome.",
+                    )
                   )
-                }
+                    setDisputing(false);
+                }}
               >
-                <Check size={16} /> That’s right
-              </button>
-              <button
-                className="secondary-btn"
-                disabled={busy}
-                onClick={() =>
-                  action(
-                    "vote_result",
-                    { id: bet.id, approve: false },
-                    "Result disputed. Discuss and propose a new outcome.",
-                  )
-                }
-              >
-                Dispute result
-              </button>
-            </div>
+                {!isDemo && (
+                  <label>
+                    What needs review? (optional)
+                    <span className="field-hint">
+                      Only the site owner sees this note. The group can propose
+                      another result.
+                    </span>
+                    <textarea
+                      name="note"
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Explain what happened…"
+                    />
+                  </label>
+                )}
+                <div className="inline-actions">
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    disabled={busy}
+                    onClick={() => setDisputing(false)}
+                  >
+                    Back
+                  </button>
+                  <button className="primary-btn" disabled={busy}>
+                    Confirm dispute
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="inline-actions">
+                <button
+                  className="primary-btn"
+                  disabled={busy}
+                  onClick={() =>
+                    action(
+                      "vote_result",
+                      { id: bet.id, approve: true },
+                      "Result confirmation saved",
+                    )
+                  }
+                >
+                  <Check size={16} /> That’s right
+                </button>
+                <button
+                  className="secondary-btn"
+                  disabled={busy}
+                  onClick={() => setDisputing(true)}
+                >
+                  Dispute result
+                </button>
+              </div>
+            )
           ) : (
             <p className="form-footnote">
               <Clock3 size={16} />{" "}
