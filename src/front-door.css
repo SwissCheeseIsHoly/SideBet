@@ -472,6 +472,7 @@
 }
 @media (max-width: 800px), (max-width: 1000px) and (max-height: 500px) {
   .public-site button,
+  .public-nav .red-action,
   .guide summary {
     min-height: 48px;
   }
@@ -554,10 +555,6 @@
   .public-nav button,
   .public-nav .red-action {
     font-size: 13px;
-  }
-  .public-nav .red-action {
-    min-height: 48px;
-    padding-inline: 16px;
   }
   .showdown .frame {
     display: grid;
