@@ -9,6 +9,9 @@ const auth = vi.hoisted(() => ({
   resend: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
+  getUser: vi.fn(),
+  signInWithPassword: vi.fn(),
+  signOut: vi.fn(),
 }));
 const rpc = vi.hoisted(() => vi.fn());
 const profile = {
@@ -433,4 +436,83 @@ it("closes the recovery form immediately when another account signs in", async (
   await settle();
   expect(document.querySelector(".auth-panel")).toBeNull();
   expect(auth.updateUser).not.toHaveBeenCalled();
+});
+
+it("denies a player navigating directly to the admin page without fetching admin records", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  await render("/SideBet/#admin");
+  await settle();
+  expect(document.body.textContent).toContain("Owner access required");
+  expect(rpc).not.toHaveBeenCalled();
+  expect(document.querySelector(".admin-gate")).toBeNull();
+});
+
+it("unlocks owner controls only after checking the current account password", async () => {
+  const snapshot = { ...(await loadSnapshot()), is_admin: true };
+  loadSnapshot.mockResolvedValueOnce(snapshot);
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  auth.getUser.mockResolvedValue({
+    data: { user: { ...profile, email: "owner@example.test" } },
+    error: null,
+  });
+  auth.signInWithPassword.mockResolvedValue({
+    data: { session, user: profile },
+    error: null,
+  });
+  rpc.mockResolvedValueOnce({
+    data: { users: [], bets: [], disputes: [], activity: [] },
+    error: null,
+  });
+  await render("/SideBet/#admin");
+  await settle();
+  expect(document.body.textContent).toContain("Unlock dashboard");
+  expect(rpc).not.toHaveBeenCalled();
+  await act(async () => type("password", "fixture"));
+  await act(async () =>
+    document.querySelector<HTMLFormElement>(".admin-gate")!.requestSubmit(),
+  );
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({
+    email: "owner@example.test",
+    password: "fixture",
+  });
+  expect(rpc).toHaveBeenCalledWith("sb_admin_dashboard");
+  expect(document.body.textContent).toContain("Lock dashboard");
+});
+
+it("requires typed confirmation and a valid password before deleting the current player", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  auth.getUser.mockResolvedValue({
+    data: { user: { ...profile, email: "player@example.test" } },
+    error: null,
+  });
+  auth.signInWithPassword
+    .mockResolvedValueOnce({ error: { status: 400 } })
+    .mockResolvedValue({ data: { session, user: profile }, error: null });
+  auth.signOut.mockResolvedValue({ error: null });
+  await render("/SideBet/#profile");
+  await settle();
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(".account-danger button")!
+      .click(),
+  );
+  const form = document.querySelector<HTMLFormElement>(".delete-form")!;
+  expect(
+    form.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled,
+  ).toBe(true);
+  await act(async () => {
+    type("password", "wrong");
+    type("confirmation", "DELETE");
+  });
+  await act(async () => form.requestSubmit());
+  expect(document.body.textContent).toContain("couldn’t verify");
+  expect(rpc).not.toHaveBeenCalled();
+  await act(async () => type("password", "fixture"));
+  await act(async () => form.requestSubmit());
+  expect(rpc).toHaveBeenCalledWith("sb_delete_account", {
+    payload: { id: profile.id, confirmation: "DELETE" },
+  });
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(document.body.textContent).toContain("Your account has been deleted");
+  expect(document.querySelector(".delete-form")).toBeNull();
 });
