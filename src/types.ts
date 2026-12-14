@@ -131,3 +131,10 @@ export type Action =
   | "send_settlement"
   | "respond_settlement"
   | "add_comment";
+
+export type BetPreset = {
+  title: string;
+  category: string;
+  friendId?: string;
+  pick?: number;
+};

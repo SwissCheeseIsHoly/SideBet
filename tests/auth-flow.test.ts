@@ -516,3 +516,61 @@ it("requires typed confirmation and a valid password before deleting the current
   expect(document.body.textContent).toContain("Your account has been deleted");
   expect(document.querySelector(".delete-form")).toBeNull();
 });
+
+it("keeps a sport through sign-in and refresh, and rotates for the next login", async () => {
+  localStorage.setItem("sidebet_home_sport", "mountain-biking");
+  await render("/SideBet/");
+  const shot = () =>
+    document
+      .querySelector<HTMLImageElement>("img.sport-shot")
+      ?.getAttribute("src");
+  expect(shot()).toBe("./sports/pole-vault.webp");
+  await act(async () => notify("SIGNED_IN", session));
+  await settle();
+  expect(shot()).toBe("./sports/pole-vault.webp");
+  await act(async () => notify("SIGNED_IN", session));
+  await settle();
+  expect(shot()).toBe("./sports/pole-vault.webp");
+  await act(async () => notify("SIGNED_OUT", session));
+  expect(shot()).toBe("./sports/motocross.webp");
+  await act(async () => notify("SIGNED_IN", session));
+  await settle();
+  expect(shot()).toBe("./sports/motocross.webp");
+});
+
+it("matches each shot to the question and carries a new choice into a demo draft", async () => {
+  localStorage.setItem("sidebet_home_sport", "hurdles");
+  await render("/SideBet/");
+  const click = async (selector: string) =>
+    act(async () =>
+      document.querySelector<HTMLButtonElement>(selector)!.click(),
+    );
+  await click(".sample-sides button");
+  expect(document.querySelector(".sample-return")).toBeTruthy();
+  await click('button[aria-label="Next sport"]');
+  expect(document.querySelector(".sample-return")).toBeNull();
+  expect(document.querySelector("img.sport-shot")?.getAttribute("src")).toBe(
+    "./sports/cliff-diving.webp",
+  );
+  expect(document.querySelector(".sample-pick h2")?.textContent).toMatch(
+    /dive/,
+  );
+  await click('button[aria-label="Previous sport"]');
+  expect(document.querySelector(".sample-pick h2")?.textContent).toMatch(
+    /kickflips/,
+  );
+  await click(".sample-sides button:last-child");
+  await click(".sample-return button");
+  expect(
+    document.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+  ).toMatch(/kickflips/);
+  expect(document.querySelector<HTMLInputElement>("#stake")?.value).toBe("10");
+  expect(
+    document.querySelector<HTMLInputElement>('[aria-label="Choose outcome 2"]')
+      ?.checked,
+  ).toBe(true);
+  expect(
+    document.querySelector<HTMLInputElement>('[name="accept_backing"]')
+      ?.checked,
+  ).toBe(false);
+});

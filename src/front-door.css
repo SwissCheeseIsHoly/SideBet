@@ -117,29 +117,102 @@
   overflow: hidden;
 }
 .showdown .frame {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  gap: 0;
+  padding-block: clamp(24px, 2.4vw, 39px) 38px;
+}
+.sport-feature {
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(550px, 44vw, 660px);
+  min-width: 0;
 }
-.pickup {
-  position: absolute;
-  z-index: -1;
-  height: 100%;
-  width: auto;
-  right: -5%;
-  top: 0;
+.sport-feature .sport-shot {
+  display: block;
+  width: 110%;
+  height: auto;
+  margin-left: -4%;
   pointer-events: none;
-  mask-image: linear-gradient(to right, transparent 0%, black 38%);
-  object-fit: contain;
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      black 13%,
+      black 95%,
+      transparent 100%
+    ),
+    linear-gradient(to top, transparent, black 16%);
+  mask-composite: intersect;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sport-feature .sport-shot {
+    animation: shot-enter 0.38s cubic-bezier(0.2, 0.72, 0.2, 1) backwards;
+  }
+  @keyframes shot-enter {
+    from {
+      opacity: 0;
+      transform: translateX(10px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.sport-controls {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  margin: -3% 0 16px;
+}
+.sport-controls button {
+  height: 40px;
+  width: 40px;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  background: #0b0b0dbd;
+  justify-content: center;
+}
+.sport-controls button:hover {
+  background: #242426;
+  border-color: #eee;
+  color: white;
+}
+.sport-caption {
+  display: flex;
+  align-items: baseline;
+  margin-left: 9px;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  color: #a5a5ad;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sport-caption b {
+  color: #fff;
+  font-size: 14px;
+}
+.sport-caption strong {
+  margin-left: 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.7px;
+  color: #eee;
+}
+.sport-controls::after {
+  content: "";
+  height: 1px;
+  background: #343438;
+  flex: 1;
+  margin-left: 10px;
 }
 .pitch {
-  isolation: isolate;
   position: relative;
-  padding: 58px 0 55px;
-  max-width: 52%;
-  background: radial-gradient(ellipse at 0% 62%, black 30%, transparent 74%);
+  z-index: 1;
+  padding: 30px 0;
+  max-width: 100%;
 }
 .kick {
   display: flex;
@@ -199,11 +272,12 @@
   margin-top: 19px;
 }
 .sample-pick {
-  position: absolute;
-  bottom: 9%;
-  right: 0;
-  width: clamp(320px, 27vw, 376px);
-  padding: 21px 23px 22px;
+  display: grid;
+  grid-template-columns: 1fr 39%;
+  align-items: center;
+  gap: 0 20px;
+  padding: 19px 22px;
+  position: relative;
   border: 1px solid #ffffff38;
   background: linear-gradient(115deg, #1a1a1ef5, #121216ec);
   box-shadow: 0 24px 60px #0009;
@@ -212,7 +286,7 @@
 }
 .sample-meta {
   display: flex;
-  justify-content: space-between;
+  gap: 18px;
   color: #b9b9c0;
   font-size: 12px;
   font-weight: 500;
@@ -232,8 +306,8 @@
   box-shadow: 0 0 0 4px #ff33331c;
 }
 .sample-pick h2 {
-  margin: 15px 0 18px;
-  font-size: clamp(19px, 1.5vw, 23px);
+  margin: 10px 0 0;
+  font-size: clamp(18px, 1.39vw, 21px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.28;
@@ -245,11 +319,11 @@
   gap: 10px;
 }
 .sample-sides button {
-  height: 44px;
+  height: 48px;
   background: #29292e;
   border: 1px solid #434349;
   border-radius: 7px;
-  padding: 0 14px;
+  padding: 0 12px;
   justify-content: space-between;
 }
 .sample-sides button:first-child {
@@ -263,6 +337,8 @@
   color: white;
 }
 .sample-return {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -407,6 +483,31 @@
 .guide details p {
   padding: 16px 0;
 }
+@media (max-width: 1120px) {
+  .sample-pick {
+    grid-template-columns: 1fr;
+    padding: 16px 19px;
+    gap: 14px;
+  }
+  .sample-pick h2 {
+    text-wrap: pretty;
+  }
+  .sample-return {
+    margin: 0;
+  }
+  .sample-meta {
+    justify-content: space-between;
+  }
+  .sport-controls {
+    margin: -2% 0 12px;
+  }
+  .showdown .frame {
+    grid-template-columns: 46% 54%;
+  }
+  .pitch p {
+    max-width: min(38vw, 370px);
+  }
+}
 @media (max-width: 1050px) {
   .public-site .frame {
     width: 90%;
@@ -423,23 +524,14 @@
   .public-nav nav {
     display: none;
   }
-  .showdown .frame {
-    min-height: 510px;
-  }
-  .pitch {
-    max-width: 51%;
-  }
+
   .pitch h1 {
     font-size: 9vw;
   }
   .pitch p {
     font-size: 15px;
   }
-  .sample-pick {
-    width: 43%;
-    bottom: 6%;
-    padding: 17px;
-  }
+
   .front-actions button {
     gap: 7px;
   }
@@ -452,19 +544,31 @@
     display: none;
   }
 }
-@media (min-width: 681px) and (max-width: 1050px) {
-  .pickup {
-    width: 75%;
-    height: auto;
-    top: 4%;
-    right: -6%;
-    mask-image:
-      linear-gradient(to right, transparent 6%, black 50%),
-      linear-gradient(to top, transparent, black 24%);
-    mask-composite: intersect;
+@media (min-width: 681px) and (max-width: 920px) {
+  .showdown .frame {
+    grid-template-columns: 48% 52%;
   }
-  .pitch p {
-    max-width: min(41vw, 370px);
+  .pitch .front-actions button {
+    gap: 7px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .pitch .front-actions .outline-action svg {
+    display: none;
+  }
+  .pitch .kick {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .pitch h1 {
+    font-size: 8.4vw;
+  }
+  .sport-caption {
+    margin-left: 2px;
+  }
+  .sport-caption strong {
+    letter-spacing: 1px;
+    margin-left: 3px;
   }
 }
 @media (max-width: 680px) {
@@ -486,35 +590,60 @@
     padding-inline: 16px;
   }
   .showdown .frame {
-    display: block;
-    padding: 0 0 23px;
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: 24px 0 23px;
   }
-  .pitch {
-    padding: 33px 0 0;
-    max-width: none;
-    background: none;
+  .pitch,
+  .sport-feature {
+    display: contents;
+  }
+  .pitch h1 {
+    grid-row: 2;
+  }
+  .sport-feature .sport-shot {
+    grid-row: 3;
+    margin: 0 auto;
+    width: min(100%, 460px);
+  }
+  .sport-controls {
+    grid-row: 4;
+    margin: -6px 0 0;
+  }
+  .sport-controls button {
+    height: 42px;
+    width: 42px;
+  }
+  .sport-caption {
+    margin-left: 4px;
+    gap: 5px;
+  }
+  .sport-caption strong {
+    font-size: 11px;
+    margin-left: 5px;
+    letter-spacing: 1px;
+  }
+  .sport-controls::after {
+    margin-left: 0;
   }
   .kick {
     font-size: 10px;
     letter-spacing: 1.4px;
   }
   .pitch h1 {
-    font-size: 11.6vw;
-    margin: 18px 0;
-    line-height: 1.06;
+    font-size: 9.5vw;
+    white-space: nowrap;
+    margin: 14px 0 20px;
+    line-height: 1.12;
   }
-  .pickup {
-    width: 75%;
-    height: auto;
-    top: 30px;
-    right: -6%;
-    mask-image:
-      linear-gradient(to right, transparent 14%, black 48%),
-      linear-gradient(to top, transparent, black 29%);
-    mask-composite: intersect;
+  .pitch h1 br {
+    display: none;
+  }
+  .pitch h1 em {
+    margin-left: 0.17em;
   }
   .pitch p {
-    padding-top: clamp(16px, 7vw, 56px);
+    padding-top: 17px;
     max-width: 100%;
     font-size: 15px;
     line-height: 1.5;
@@ -540,16 +669,13 @@
     margin-top: 13px;
   }
   .sample-pick {
-    position: relative;
-    width: 100%;
-    margin-top: 24px;
-    bottom: auto;
-    padding: 18px 19px;
+    margin-top: 23px;
+    padding: 18px 16px;
   }
   .sample-pick h2 {
     font-size: 18px;
     text-wrap: initial;
-    margin: 12px 0 15px;
+    margin: 12px 0 0;
   }
   .ideas {
     padding-block: 27px 37px;
@@ -583,6 +709,13 @@
   }
 }
 @media (max-width: 370px) {
+  .sport-caption strong {
+    letter-spacing: 0.5px;
+    font-size: 10px;
+  }
+  .sport-controls::after {
+    display: none;
+  }
   .pitch .front-actions svg {
     display: none;
   }
