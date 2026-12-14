@@ -577,3 +577,117 @@ it("shows one cover without carousel controls and carries its question into a de
       ?.checked,
   ).toBe(false);
 });
+
+it("opens the invite from quick navigation before the first friendship and keeps focus while typing", async () => {
+  auth.getSession.mockResolvedValue({ data: { session }, error: null });
+  await render("/SideBet/");
+  await settle();
+  const invite = document.querySelector<HTMLButtonElement>(
+    '.mobile-nav [aria-haspopup="dialog"]',
+  )!;
+  expect(invite.textContent).toBe("Invite");
+  await act(async () => invite.click());
+  const field = document.querySelector<HTMLInputElement>(
+    ".invite-content form input",
+  )!;
+  field.focus();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(field, "testcode");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(document.activeElement).toBe(field);
+  expect(document.querySelector(".app-layout")?.hasAttribute("inert")).toBe(
+    true,
+  );
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="Close dialog"]')!
+      .click(),
+  );
+  expect(document.querySelector(".app-layout")?.hasAttribute("inert")).toBe(
+    false,
+  );
+});
+
+it("switches mobile destinations and keeps the chosen side when another outcome is removed", async () => {
+  sessionStorage.setItem("sidebet_demo", "yes");
+  await render("/SideBet/");
+  const click = async (selector: string) =>
+    act(async () =>
+      document.querySelector<HTMLButtonElement>(selector)!.click(),
+    );
+  const tabs = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".mobile-nav button"),
+  );
+  expect(tabs.map((t) => t.textContent)).toEqual([
+    "Home",
+    "Bets",
+    "New bet",
+    "Friends",
+    "Settle",
+  ]);
+  for (const [i, hash] of [
+    [1, "bets"],
+    [3, "friends"],
+    [4, "balances"],
+    [0, "home"],
+  ] as const) {
+    await act(async () => tabs[i].click());
+    expect(location.hash).toBe("#" + hash);
+    expect(tabs[i].getAttribute("aria-current")).toBe("page");
+  }
+  await act(async () => tabs[2].click());
+  expect(document.querySelector("#modal-title")?.textContent).toBe(
+    "Create a bet",
+  );
+  await click(".outcome-inputs + button");
+  await click('[aria-label="Choose outcome 3"]');
+  await click('[aria-label="Remove outcome 1"]');
+  expect(
+    document
+      .querySelector('[name="your_pick"]:checked')
+      ?.getAttribute("aria-label"),
+  ).toBe("Choose outcome 2");
+  await click(".mobile-dismiss");
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(location.hash).toBe("#home");
+});
+
+it("offers native sharing for a live profile and leaves the copy link available if dismissed", async () => {
+  const share = vi
+    .fn()
+    .mockRejectedValue(new DOMException("Dismissed", "AbortError"));
+  Object.defineProperty(navigator, "share", {
+    value: share,
+    configurable: true,
+  });
+  try {
+    auth.getSession.mockResolvedValue({ data: { session }, error: null });
+    await render("/SideBet/");
+    await settle();
+    await act(async () =>
+      document
+        .querySelector<HTMLButtonElement>(
+          '.mobile-nav [aria-haspopup="dialog"]',
+        )!
+        .click(),
+    );
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>(".mobile-share")!.click(),
+    );
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: location.origin + "/SideBet/#invite/SB-123",
+      }),
+    );
+    expect(document.querySelector(".share-link button")?.textContent).toContain(
+      "Copy link",
+    );
+    expect(document.querySelector(".toast")).toBeNull();
+  } finally {
+    Reflect.deleteProperty(navigator, "share");
+  }
+});

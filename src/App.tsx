@@ -34,11 +34,11 @@ import {
   Home,
   Link2,
   LogOut,
-  Menu,
   MessageCircle,
   Plus,
   Search,
   Settings2,
+  Share2,
   ShieldCheck,
   Sparkles,
   Target,
@@ -158,8 +158,9 @@ function Modal({
             'button:not(:disabled),input:not(:disabled),select,textarea,a[href],[tabindex="0"]',
           ) || [],
         );
-        const first = els[0],
-          last = els.at(-1);
+        const visible = els.filter((el) => el.getClientRects().length);
+        const first = visible[0],
+          last = visible.at(-1);
         if (
           e.shiftKey &&
           (document.activeElement === first ||
@@ -177,7 +178,7 @@ function Modal({
     return () => {
       document.body.style.overflow = old;
       document.removeEventListener("keydown", handler);
-      previous?.focus();
+      previous?.focus({ preventScroll: true });
     };
   }, [onClose]);
   return (
@@ -209,6 +210,15 @@ function Modal({
           </button>
         </header>
         {children}
+        {wide && (
+          <button
+            type="button"
+            className="secondary-btn mobile-dismiss"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        )}
       </div>
     </div>
   );
@@ -236,8 +246,7 @@ export default function App() {
     [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState(""),
     [category, setCategory] = useState("All bets"),
-    [filter, setFilter] = useState("active"),
-    [mobileNav, setMobileNav] = useState(false);
+    [filter, setFilter] = useState("active");
   const [inviteCode, setInviteCode] = useState(""),
     [ready, setReady] = useState(false);
   const [fromInvite, setFromInvite] = useState(false);
@@ -548,7 +557,6 @@ export default function App() {
     setCategory("All bets");
     setFilter("active");
     location.hash = next;
-    setMobileNav(false);
     setSearch("");
   }
   const [idea, setIdea] = useState<BetPreset>();
@@ -639,6 +647,11 @@ export default function App() {
     setSelected(null);
     setError("");
   }, []);
+  const closeInvite = useCallback(() => {
+    setInviteCode("");
+    setFromInvite(false);
+    close();
+  }, [close]);
   const me = state?.profile;
   const isOwner = mode === "live" && state?.is_admin === true;
   const person = (id: string) =>
@@ -772,6 +785,10 @@ export default function App() {
           : o.creditor_id === myId && o.debtor_id === id,
       )
       .reduce((n, o) => n + Number(o.remaining), 0) || 0;
+  function startBet() {
+    setIdea(undefined);
+    setModal(friends.length ? "create" : "invite");
+  }
   function statusLabel(b: Bet) {
     if (b.status === "open" && b.deadline && new Date(b.deadline) <= new Date())
       return "Ready for a result";
@@ -1018,11 +1035,8 @@ export default function App() {
           onDemo={demo}
         />
       ) : (
-        <div className="app-layout">
-          <aside
-            id="main-sidebar"
-            className={`sidebar ${mobileNav ? "mobile-open" : ""}`}
-          >
+        <div className="app-layout" inert={!!modal || !!bet}>
+          <aside className="sidebar">
             <a
               href="#home"
               className="brand-link"
@@ -1030,13 +1044,6 @@ export default function App() {
             >
               <Brand />
             </a>
-            <button
-              className="mobile-close icon-button"
-              onClick={() => setMobileNav(false)}
-              aria-label="Close navigation"
-            >
-              <X />
-            </button>
             <div className="sidebar-label">MENU</div>
             <nav aria-label="Main navigation">
               {[
@@ -1052,6 +1059,7 @@ export default function App() {
                 <button
                   key={n.id}
                   className={`nav-item ${page === n.id ? "active" : ""}`}
+                  aria-current={page === n.id ? "page" : undefined}
                   onClick={() => navigate(n.id)}
                 >
                   <n.icon size={19} />
@@ -1062,13 +1070,7 @@ export default function App() {
                 </button>
               ))}
             </nav>
-            <button
-              className="new-bet-sidebar"
-              onClick={() => {
-                setIdea(undefined);
-                setModal(friends.length ? "create" : "invite");
-              }}
-            >
+            <button className="new-bet-sidebar" onClick={startBet}>
               <Plus size={18} />{" "}
               {friends.length ? "Create a bet" : "Invite a friend"}
             </button>
@@ -1102,21 +1104,17 @@ export default function App() {
               </button>
             </div>
           </aside>
-          {mobileNav && (
-            <div className="nav-scrim" onClick={() => setMobileNav(false)} />
-          )}
           <div className="app-main">
             <header className="topbar">
               <div>
-                <button
-                  className="icon-button mobile-toggle"
-                  aria-label="Open navigation"
-                  aria-controls="main-sidebar"
-                  aria-expanded={mobileNav}
-                  onClick={() => setMobileNav(true)}
+                <a
+                  className="mobile-brand"
+                  href="#home"
+                  onClick={() => navigate("home")}
+                  aria-label="SideBet home"
                 >
-                  <Menu />
-                </button>
+                  <Brand />
+                </a>
                 <span className="breadcrumb">
                   SideBet <ChevronRight size={14} />{" "}
                   <strong>
@@ -1149,14 +1147,20 @@ export default function App() {
                 </button>
                 <button
                   className="icon-button notification-button"
+                  aria-current={page === "activity" ? "page" : undefined}
                   aria-label={`Inbox, ${pendingCount} pending items`}
                   onClick={() => navigate("activity")}
                 >
                   <Bell size={20} />
-                  {pendingCount > 0 && <i />}
+                  {pendingCount > 0 && (
+                    <i aria-hidden="true">
+                      {pendingCount > 99 ? "99+" : pendingCount}
+                    </i>
+                  )}
                 </button>
                 <button
                   className="profile-trigger"
+                  aria-current={page === "profile" ? "page" : undefined}
                   aria-label="View profile"
                   onClick={() => navigate("profile")}
                 >
@@ -1254,13 +1258,7 @@ export default function App() {
                               : "Review open bets, invitations and past results."}
                           </p>
                         </div>
-                        <button
-                          className="primary-btn"
-                          onClick={() => {
-                            setIdea(undefined);
-                            setModal(friends.length ? "create" : "invite");
-                          }}
-                        >
+                        <button className="primary-btn" onClick={startBet}>
                           <Plus size={18} />{" "}
                           {friends.length ? "Create a bet" : "Invite a friend"}
                         </button>
@@ -1400,6 +1398,7 @@ export default function App() {
                                   <button
                                     key={v}
                                     className={filter === v ? "selected" : ""}
+                                    aria-pressed={filter === v}
                                     onClick={() => setFilter(v)}
                                   >
                                     {l}
@@ -1414,6 +1413,7 @@ export default function App() {
                                 <button
                                   key={c}
                                   className={category === c ? "selected" : ""}
+                                  aria-pressed={category === c}
                                   onClick={() => setCategory(c)}
                                 >
                                   {c === "All bets" ? (
@@ -1429,6 +1429,12 @@ export default function App() {
                               <label className="search-input">
                                 <Search size={16} />
                                 <input
+                                  type="search"
+                                  enterKeyHint="search"
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter")
+                                      e.currentTarget.blur();
+                                  }}
                                   aria-label="Search bets"
                                   placeholder="Find a friendly wager…"
                                   value={search}
@@ -1452,12 +1458,7 @@ export default function App() {
                               </p>
                               <button
                                 className="primary-btn"
-                                onClick={() => {
-                                  setIdea(undefined);
-                                  setModal(
-                                    friends.length ? "create" : "invite",
-                                  );
-                                }}
+                                onClick={startBet}
                               >
                                 <Plus size={16} />{" "}
                                 {friends.length
@@ -1535,15 +1536,7 @@ export default function App() {
                                 your pizza order.”
                               </h3>
                               <p>Not every bet needs a scoreboard.</p>
-                              <button
-                                className="text-btn"
-                                onClick={() => {
-                                  setIdea(undefined);
-                                  setModal(
-                                    friends.length ? "create" : "invite",
-                                  );
-                                }}
-                              >
+                              <button className="text-btn" onClick={startBet}>
                                 Make your own <ArrowUpRight size={15} />
                               </button>
                             </section>
@@ -1578,7 +1571,7 @@ export default function App() {
                       <div className="page-heading">
                         <div>
                           <span className="eyebrow">BETTER TOGETHER</span>
-                          <h1>Friends. Friends.</h1>
+                          <h1>Friends</h1>
                           <p>
                             For friends, family, coworkers, and your favorite
                             rivals.
@@ -1606,7 +1599,7 @@ export default function App() {
                           className="dark-btn"
                           onClick={() => setModal("invite")}
                         >
-                          Your friend code <ArrowRight size={16} />
+                          Add or invite a friend <ArrowRight size={16} />
                         </button>
                       </div>
                       {requests.length > 0 && (
@@ -2010,7 +2003,7 @@ export default function App() {
                       <div className="page-heading">
                         <div>
                           <span className="eyebrow">YOU’RE UP</span>
-                          <h1>A little back-and-forth.</h1>
+                          <h1>Inbox</h1>
                           <p>
                             Friend requests, bet invitations, results, and
                             payment notes.
@@ -2122,6 +2115,9 @@ export default function App() {
                               </span>
                               <input
                                 name="handle"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
                                 defaultValue={me?.handle}
                                 required
                                 pattern="[a-zA-Z0-9_]{3,32}"
@@ -2251,13 +2247,38 @@ export default function App() {
                       <Dices size={16} /> Good friends. Great rivalries.
                     </span>
                     <button onClick={() => navigate("how-it-works")}>
-                      Credits only. Always friendly. <CircleHelp size={13} />
+                      How SideBet works <CircleHelp size={16} />
                     </button>
                   </footer>
                 </>
               )}
             </main>
           </div>
+          {state && (
+            <nav className="mobile-nav" aria-label="Quick navigation">
+              {[
+                { id: "home", label: "Home", icon: Home },
+                { id: "bets", label: "Bets", icon: Target },
+                {
+                  id: "create",
+                  label: friends.length ? "New bet" : "Invite",
+                  icon: Plus,
+                },
+                { id: "friends", label: "Friends", icon: Users },
+                { id: "balances", label: "Settle", icon: Wallet },
+              ].map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  aria-current={page === id ? "page" : undefined}
+                  aria-haspopup={id === "create" ? "dialog" : undefined}
+                  onClick={id === "create" ? startBet : () => navigate(id)}
+                >
+                  <Icon size={23} aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
       )}
       {toast && (
@@ -2355,11 +2376,7 @@ export default function App() {
               ? "Your friend’s code is ready. Send a request to connect."
               : "Share your link or enter a friend’s code below."
           }
-          onClose={() => {
-            setInviteCode("");
-            setFromInvite(false);
-            close();
-          }}
+          onClose={closeInvite}
         >
           <div className="invite-content">
             {!fromInvite && (
@@ -2407,8 +2424,34 @@ export default function App() {
                     <Link2 size={15} /> Copy link
                   </button>
                 </div>
+                {mode === "live" && typeof navigator.share === "function" && (
+                  <button
+                    className="secondary-btn mobile-share"
+                    onClick={async () => {
+                      try {
+                        await navigator.share({
+                          title: "SideBet",
+                          text: "Join my circle on SideBet",
+                          url: friendLink(me.invite_code || me.handle),
+                        });
+                      } catch (err) {
+                        if (
+                          !(
+                            err instanceof DOMException &&
+                            err.name === "AbortError"
+                          )
+                        )
+                          setToast(
+                            "Sharing unavailable. Use Copy link instead.",
+                          );
+                      }
+                    }}
+                  >
+                    <Share2 size={18} /> Share invite
+                  </button>
+                )}
                 <div className="divider">
-                  <span>OR CONNECT WITH A FRIEND</span>
+                  <span>OR ENTER A FRIEND’S CODE</span>
                 </div>
               </>
             )}
@@ -2444,8 +2487,11 @@ export default function App() {
                 Friend’s code, username, or invite link
                 <input
                   value={inviteCode}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="e.g. josh or a personal invite code"
+                  placeholder="Paste a link or enter a code"
                   required
                   maxLength={300}
                 />
@@ -2670,7 +2716,7 @@ function CreateBetForm({
           required
           minLength={5}
           maxLength={120}
-          placeholder="Will Josh finally win a game of pickleball?"
+          placeholder="Will Josh win at pickleball?"
         />
       </label>
       <div className="form-columns">
@@ -2729,17 +2775,19 @@ function CreateBetForm({
         </legend>
         <div className="outcome-inputs">
           {options.map((o, i) => (
-            <label
+            <div
               key={i}
               className={`outcome-input ${choice === i ? "selected" : ""}`}
             >
-              <input
-                type="radio"
-                name="your_pick"
-                checked={choice === i}
-                onChange={() => setChoice(i)}
-                aria-label={`Choose outcome ${i + 1}`}
-              />
+              <label className="outcome-pick">
+                <input
+                  type="radio"
+                  name="your_pick"
+                  checked={choice === i}
+                  onChange={() => setChoice(i)}
+                  aria-label={`Choose outcome ${i + 1}`}
+                />
+              </label>
               <input
                 type="text"
                 value={o}
@@ -2760,13 +2808,15 @@ function CreateBetForm({
                   aria-label={`Remove outcome ${i + 1}`}
                   onClick={() => {
                     setOptions(options.filter((_, j) => i !== j));
-                    setChoice(0);
+                    setChoice(
+                      choice === i ? 0 : choice > i ? choice - 1 : choice,
+                    );
                   }}
                 >
                   <X size={15} />
                 </button>
               )}
-            </label>
+            </div>
           ))}
         </div>
         {options.length < 6 && (
