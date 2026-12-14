@@ -79,8 +79,52 @@
   border: 0;
   cursor: pointer;
 }
-@media (max-width: 650px) {
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .auth-panel .auth-row,
+  .auth-panel .auth-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0;
+  }
+  .auth-panel .auth-switch {
+    justify-content: center;
+  }
+  .form-stack.auth-panel label,
+  .auth-panel .auth-row button,
+  .auth-panel .auth-switch button,
+  .auth-panel .text-btn {
+    font-size: 14px;
+  }
+  .auth-panel .auth-row button,
+  .auth-panel .auth-switch button,
+  .auth-panel .text-btn {
+    min-height: 48px;
+    padding-inline: 10px;
+    border-radius: 9px;
+  }
+  .auth-panel .auth-row button {
+    margin-left: auto;
+  }
+  .auth-panel .text-btn {
+    width: 100%;
+    background: var(--raised);
+  }
   .form-stack.auth-panel input {
+    min-width: 0;
+    min-height: 52px;
     font-size: 16px;
+  }
+  .auth-panel .auth-input input {
+    padding-right: 54px;
+  }
+  .auth-panel .auth-input button {
+    width: 48px;
+    border-radius: 8px;
+  }
+  .auth-panel .auth-input button:active,
+  .auth-panel .auth-row button:active,
+  .auth-panel .auth-switch button:active {
+    background: var(--raised);
   }
 }
