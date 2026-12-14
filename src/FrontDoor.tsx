@@ -12,6 +12,9 @@ import {
   Utensils,
   Zap,
 } from "lucide-react";
+import { SportShot } from "./SportShot";
+import { sports, type Sport } from "./sports";
+import type { BetPreset } from "./types";
 import { marketPrices, quoteBuy } from "./market";
 import "./front-door.css";
 
@@ -106,7 +109,13 @@ const examples = [
   },
 ];
 
-function SamplePick({ onDemo }: { onDemo: () => void }) {
+function SamplePick({
+  sport,
+  onDemo,
+}: {
+  sport: Sport;
+  onDemo: Props["onDemo"];
+}) {
   const [pick, setPick] = useState<number | null>(null);
   const state = { quantities: [109.701692, 55.176952], subsidy: 100 };
   const prices = marketPrices(state);
@@ -116,15 +125,17 @@ function SamplePick({ onDemo }: { onDemo: () => void }) {
       : quoteBuy({ ...state, optionIndex: pick, budget: 10 });
   return (
     <section className="sample-pick" aria-label="Example bet">
-      <div className="sample-meta">
-        <span>
-          <i /> Sample bet
-        </span>
-        <span>
-          <UsersRound size={14} /> 4 friends
-        </span>
+      <div className="sample-copy">
+        <div className="sample-meta">
+          <span>
+            <i /> Sample bet
+          </span>
+          <span>
+            <UsersRound size={14} /> 4 friends
+          </span>
+        </div>
+        <h2>{sport.question}</h2>
       </div>
-      <h2>Will Josh hit a three on his first try?</h2>
       <div className="sample-sides">
         {["Yes", "No"].map((option, i) => (
           <button
@@ -137,12 +148,16 @@ function SamplePick({ onDemo }: { onDemo: () => void }) {
           </button>
         ))}
       </div>
-      {quote && (
+      {quote && pick !== null && (
         <div role="status" className="sample-return">
           10 credits could return{" "}
           {(Math.floor(quote.shares * 100) / 100).toFixed(2)}{" "}
-          <button onClick={() => onDemo()}>
-            Try demo <ArrowUpRight size={13} />
+          <button
+            onClick={() =>
+              onDemo({ title: sport.question, category: "Sports", pick })
+            }
+          >
+            Try in demo <ArrowUpRight size={13} />
           </button>
         </div>
       )}
@@ -151,16 +166,20 @@ function SamplePick({ onDemo }: { onDemo: () => void }) {
 }
 
 type Props = {
+  sportIndex: number;
+  changeSport: (step: number) => void;
   guide: boolean;
   signedIn: boolean;
   invited: boolean;
   error: string;
   signup: () => void;
   login: () => void;
-  onDemo: (idea?: { title: string; category: string }) => void;
+  onDemo: (idea?: BetPreset) => void;
   navigate: (page: string) => void;
 };
 export default function FrontDoor({
+  sportIndex,
+  changeSport,
   guide,
   signedIn,
   invited,
@@ -173,6 +192,7 @@ export default function FrontDoor({
   useEffect(() => {
     if (window.scrollY) window.scrollTo(0, 0);
   }, [guide]);
+  const sport = sports[sportIndex];
   const home = () => navigate("home");
   const how = () => navigate("how-it-works");
   return (
@@ -258,12 +278,6 @@ export default function FrontDoor({
         <main>
           <section className="showdown">
             <div className="frame">
-              <img
-                className="pickup"
-                fetchPriority="high"
-                alt=""
-                src="./pickup.webp"
-              />
               <div className="pitch">
                 <div className="kick">
                   <i />
@@ -275,8 +289,8 @@ export default function FrontDoor({
                   <em>Your odds.</em>
                 </h1>
                 <p>
-                  Turn group chat debates into private bets. Make your picks,
-                  watch the odds move, and track who owes who.
+                  Turn group chat debates into private bets. Pick a side, watch
+                  the odds move, and track who owes whom.
                 </p>
                 <div className="front-actions">
                   <button className="red-action" onClick={signup}>
@@ -290,7 +304,39 @@ export default function FrontDoor({
                   <LockKeyhole size={14} /> Credits only. No real money.
                 </div>
               </div>
-              <SamplePick onDemo={onDemo} />
+              <div className="sport-feature">
+                <SportShot sport={sport} />
+                <div
+                  className="sport-controls"
+                  role="group"
+                  aria-label="Featured sports"
+                >
+                  <button
+                    type="button"
+                    aria-label="Previous sport"
+                    onClick={() => changeSport(-1)}
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next sport"
+                    onClick={() => changeSport(1)}
+                  >
+                    <ArrowRight size={18} />
+                  </button>
+                  <span
+                    className="sport-caption"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    <b>{String(sportIndex + 1).padStart(2, "0")}</b>
+                    <span>/ {String(sports.length).padStart(2, "0")}</span>
+                    <strong>{sport.label}</strong>
+                  </span>
+                </div>
+                <SamplePick key={sport.id} sport={sport} onDemo={onDemo} />
+              </div>
             </div>
           </section>
           <section className="ideas frame">

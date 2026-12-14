@@ -8,7 +8,7 @@ export const sports = [
   {
     id: "surfing",
     label: "Surfing",
-    question: "Can Maya ride this wave for 10 seconds?",
+    question: "Can Nico ride this wave for 10 seconds?",
     alt: "A surfer carves a turn on the face of a wave.",
   },
   {
@@ -27,7 +27,7 @@ export const sports = [
     id: "cliff-diving",
     label: "Cliff diving",
     question: "Will Alex score a 9 on the first dive?",
-    alt: "A cliff diver soars above the water.",
+    alt: "A cliff diver folds into a pike above the waves.",
   },
   {
     id: "mountain-biking",
@@ -39,9 +39,11 @@ export const sports = [
     id: "pole-vault",
     label: "Pole vault",
     question: "Will Zoe clear four meters today?",
-    alt: "A pole vaulter clears the crossbar.",
+    alt: "A pole vaulter turns over the crossbar, pushing off the pole.",
   },
 ] as const;
+
+export type Sport = (typeof sports)[number];
 
 const storageKey = "sidebet_home_sport";
 let lastSport: string | null = null;

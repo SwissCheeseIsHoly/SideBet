@@ -10,6 +10,8 @@ import {
 import AdminPanel from "./AdminPanel";
 import { AccountDeletion, verifyPassword } from "./AccountDeletion";
 import FrontDoor, { Brand } from "./FrontDoor";
+import { nextSportIndex, rememberSport, sports } from "./sports";
+import { SportShot } from "./SportShot";
 import { CreditInput } from "./CreditInput";
 import { marketPrices, quoteBuy } from "./market";
 import MarketTrading from "./MarketTrading";
@@ -48,7 +50,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import type { Action, Bet, Profile, Snapshot } from "./types";
+import type { Action, Bet, BetPreset, Profile, Snapshot } from "./types";
 import { supabase, loadSnapshot, runAction } from "./data";
 import { getDemoSnapshot, runDemoAction, resetDemo } from "./demo";
 import { AuthForm, authTitles, authSubtitles } from "./AuthForm";
@@ -216,6 +218,13 @@ export default function App() {
   const [mode, setMode] = useState<"loading" | "landing" | "demo" | "live">(
     "loading",
   );
+  const [sportIndex, setSportIndex] = useState(0);
+  const sport = sports[sportIndex];
+  function changeSport(step: number) {
+    const next = (sportIndex + step + sports.length) % sports.length;
+    rememberSport(next);
+    setSportIndex(next);
+  }
   const [state, setState] = useState<Snapshot | null>(null),
     [page, setPage] = useState("home");
   const [modal, setModal] = useState<
@@ -249,6 +258,15 @@ export default function App() {
     recovering = useRef(false);
   function enterMode(next: typeof mode, userId: string | null = null) {
     if (scope.current.mode !== next || scope.current.userId !== userId) {
+      // Pick once per visit. Keep the cover through login, auth refreshes,
+      // demo navigation and returning from the guide. Sign-out starts a new visit.
+      if (
+        scope.current.mode === "loading" ||
+        (scope.current.mode === "live" &&
+          (next === "landing" || next === "live"))
+      ) {
+        setSportIndex(nextSportIndex());
+      }
       scope.current = {
         mode: next,
         userId,
@@ -541,7 +559,7 @@ export default function App() {
     enterMode("landing");
     navigate("home");
   }
-  function demo(preset?: { title: string; category: string }) {
+  function demo(preset?: BetPreset) {
     navigate("home");
     setIdea(preset);
     if (preset) setModal("create");
@@ -687,6 +705,7 @@ export default function App() {
     pendingSettlements.length +
     invitedBets.length +
     pendingResults.length;
+  const showPrompt = !friends.length || pendingCount > 0;
   const owed =
     state?.obligations
       .filter((o) => o.creditor_id === myId)
@@ -982,6 +1001,8 @@ export default function App() {
         </main>
       ) : mode === "landing" || page === "how-it-works" ? (
         <FrontDoor
+          sportIndex={sportIndex}
+          changeSport={changeSport}
           guide={page === "how-it-works"}
           invited={!!inviteCode}
           signedIn={mode !== "landing"}
@@ -1209,7 +1230,16 @@ export default function App() {
                     ))}
                   {(page === "home" || page === "bets") && (
                     <>
-                      <div className="page-heading">
+                      <div
+                        className={
+                          page === "home" && !showPrompt
+                            ? "page-heading dashboard-cover"
+                            : "page-heading"
+                        }
+                      >
+                        {page === "home" && !showPrompt && (
+                          <SportShot sport={sport} compact />
+                        )}
                         <div>
                           <span className="eyebrow">
                             {page === "home"
@@ -1238,8 +1268,9 @@ export default function App() {
                       </div>
                       {page === "home" && (
                         <>
-                          {(!friends.length || pendingCount > 0) && (
-                            <section className="next-up">
+                          {showPrompt && (
+                            <section className="next-up dashboard-cover">
+                              <SportShot sport={sport} compact />
                               <div>
                                 <span className="eyebrow">
                                   {pendingCount ? "INBOX" : "GET STARTED"}
@@ -2572,8 +2603,6 @@ export default function App() {
   );
 }
 
-type BetPreset = { title: string; category: string; friendId?: string };
-
 function CreateBetForm({
   preset,
   friends,
@@ -2590,13 +2619,13 @@ function CreateBetForm({
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
   const [options, setOptions] = useState(["Yes", "No"]),
-    [stake, setStake] = useState("20"),
+    [stake, setStake] = useState(preset?.pick === undefined ? "20" : "10"),
     [backing, setBacking] = useState("100"),
     [scheduled, setScheduled] = useState(false),
     [selectedFriends, setSelectedFriends] = useState<string[]>(
       preset?.friendId ? [preset.friendId] : [],
     ),
-    [choice, setChoice] = useState(0);
+    [choice, setChoice] = useState(preset?.pick ?? 0);
   const localDate = (d: Date) =>
     new Date(d.getTime() - d.getTimezoneOffset() * 60000)
       .toISOString()

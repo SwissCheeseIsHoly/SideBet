@@ -3222,13 +3222,46 @@ input[type="radio"] {
 .qr-code {
   background: white;
 }
+.dashboard-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(100deg, #16161a, #050506 60%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 23px 28px;
+}
+.dashboard-cover .sport-shot {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 2%;
+  height: 100%;
+  width: 47%;
+  object-fit: contain;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 25%,
+    black 92%,
+    transparent
+  );
+}
+.page-heading.dashboard-cover {
+  min-height: 159px;
+  justify-content: flex-start;
+  gap: 4%;
+}
+.page-heading.dashboard-cover > div {
+  max-width: 38%;
+  overflow-wrap: anywhere;
+}
+.page-heading.dashboard-cover .primary-btn {
+  flex-shrink: 0;
+}
 .next-up {
   display: flex;
   align-items: center;
-  background:
-    linear-gradient(90deg, #141417 5%, #101013ee 46%, transparent 85%),
-    url("/pickup.webp") right 36% / 49% auto no-repeat,
-    #09090b;
   border: 1px solid #333136;
   border-radius: var(--radius);
   padding: 25px 30px;
@@ -3247,7 +3280,7 @@ input[type="radio"] {
   margin: 6px 0 17px;
 }
 .next-up > div {
-  max-width: 59%;
+  max-width: 52%;
 }
 .stat-card {
   background: var(--panel);
@@ -3341,18 +3374,36 @@ input[type="radio"] {
 @media (max-width: 760px) {
   .next-up {
     padding: 19px;
-    background-size:
-      auto,
-      auto 100%;
-    background-position:
-      center,
-      right -68px center;
+  }
+  .dashboard-cover .sport-shot {
+    right: -1%;
+    width: 48%;
+  }
+  .page-heading.dashboard-cover {
+    padding: 18px;
+    min-height: 136px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 13px;
+  }
+  .page-heading.dashboard-cover > div {
+    max-width: 58%;
+  }
+  .page-heading.dashboard-cover .primary-btn {
+    font-size: 12px;
+    gap: 5px;
+    padding: 8px 12px;
+    min-height: 36px;
+  }
+  .page-heading.dashboard-cover p {
+    display: none;
   }
   .next-up h2 {
     font-size: 22px;
   }
   .next-up > div {
-    max-width: 68%;
+    max-width: 55%;
   }
   .next-up p {
     font-size: 13px;
@@ -3372,13 +3423,27 @@ input[type="radio"] {
   }
 }
 @media (max-width: 480px) {
-  .next-up {
-    background-image:
-      linear-gradient(90deg, #151519 6%, #151519dc 47%, #0005 98%),
-      url("/pickup.webp");
+  .next-up .sport-shot {
+    height: auto;
+    top: 10px;
+    width: 49%;
+    mask-image:
+      linear-gradient(to right, transparent, black 25%),
+      linear-gradient(to bottom, black 75%, transparent);
+    mask-composite: intersect;
   }
   .next-up > div {
-    max-width: 87%;
+    max-width: 100%;
+    width: 100%;
+  }
+  .next-up h2 {
+    width: 54%;
+    min-height: calc(32vw - 36px);
+    font-size: clamp(18px, 5.5vw, 22px);
+    text-wrap: balance;
+  }
+  .page-heading.dashboard-cover h1 {
+    font-size: clamp(20px, 5.2vw, 24px);
   }
   .market-setup {
     padding: 15px;
