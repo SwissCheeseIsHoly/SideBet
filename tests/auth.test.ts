@@ -69,7 +69,7 @@ describe("signup and callbacks", () => {
   it("requires a usable display name and full email address, but allows older passwords on login", () => {
     const signup = {
       email: "avery+club@example.edu",
-      password: "long-password",
+      password: "TestA1",
       name: "A",
     };
     expect(validateAuthInput("signup", signup)).toBe("");
@@ -86,6 +86,20 @@ describe("signup and callbacks", () => {
       "",
     );
   });
+  it.each(["signup", "recovery"] as const)(
+    "requires six characters with uppercase and a digit during %s",
+    (mode) => {
+      const fields = { email: "avery@example.test", name: "Avery" };
+      for (const password of ["Abc12", "abc123", "ABCdef", "Ab2😀😀"]) {
+        expect(validateAuthInput(mode, { ...fields, password })).toMatch(
+          /6 characters.*uppercase.*number/,
+        );
+      }
+      for (const password of ["Abcde1", "12345Z", "A123!#"]) {
+        expect(validateAuthInput(mode, { ...fields, password })).toBe("");
+      }
+    },
+  );
   it("removes error details without losing the private invite or Pages path", () => {
     const url = new URL(
       "https://example.test/SideBet/?error_code=otp_expired&error_description=expired#invite/SB-123",

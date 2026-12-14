@@ -1,3 +1,12 @@
+import {
+  authLinkKind,
+  initialAuthLink,
+  readPreference,
+  savePreference,
+  withoutAuthError,
+  type AuthMode,
+} from "./auth";
+
 import FrontDoor, { Brand } from "./FrontDoor";
 import { CreditInput } from "./CreditInput";
 import { marketPrices, quoteBuy } from "./market";
@@ -41,17 +50,6 @@ import type { Action, Bet, Profile, Snapshot } from "./types";
 import { supabase, loadSnapshot, runAction } from "./data";
 import { getDemoSnapshot, runDemoAction, resetDemo } from "./demo";
 import { AuthForm, authTitles, authSubtitles } from "./AuthForm";
-import {
-  authLinkKind,
-  readPreference,
-  savePreference,
-  withoutAuthError,
-  type AuthMode,
-} from "./auth";
-
-// Capture the callback type before Supabase consumes and clears the fragment.
-const initialAuthLink = authLinkKind(location.hash, location.search);
-
 const categories = [
   "All bets",
   "Sports",
@@ -343,6 +341,10 @@ export default function App() {
           !authIntent.current
         )
           return;
+        if (event === "SIGNED_IN" && recovering.current && session.user.id !== lastUserId) {
+          recovering.current = false;
+          setModal(null);
+        }
         if (event === "PASSWORD_RECOVERY") {
           recovering.current = true;
           setLinkError(false);
@@ -2170,7 +2172,8 @@ export default function App() {
           onClose={close}
         >
           <AuthForm
-            key={authMode === "recovery" ? "recovery" : "account"}
+            key={authMode === "recovery" ? "recovery-" + scope.current.userId : "account"}
+            recoveryUserId={scope.current.userId}
             mode={authMode}
             changeMode={setAuthMode}
             inviteCode={inviteCode}
