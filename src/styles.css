@@ -3384,3 +3384,25 @@ input[type="radio"] {
     padding: 15px;
   }
 }
+
+.account-danger {
+  border-color: #58272c;
+}
+.account-danger h3,
+.account-danger button {
+  color: #ff9398;
+}
+.account-danger button {
+  border-color: #703239;
+}
+.delete-warning {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.delete-form .inline-actions {
+  flex-wrap: wrap;
+}
+.delete-form .inline-actions button {
+  flex: 1 1 175px;
+}
