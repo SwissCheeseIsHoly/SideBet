@@ -210,13 +210,19 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Wordmark()
-                    Text(profile.display_name).font(.largeTitle.bold())
-                    Text("@\(profile.handle)").foregroundStyle(.secondary)
-                    if !profile.bio.isEmpty { Text(profile.bio) }
+                    let current = store.snapshot?.profile ?? profile
+                    Text(current.display_name).font(.largeTitle.bold())
+                    Text("@\(current.handle)").foregroundStyle(.secondary)
+                    if !current.bio.isEmpty { Text(current.bio) }
                     Divider()
                     if deleting {
                         deletion
                     } else {
+                        NavigationLink {
+                            EditProfileView(profile: current)
+                        } label: {
+                            Label("Edit profile", systemImage: "pencil")
+                        }.buttonStyle(SecondaryButtonStyle())
                         Button("Log out") { Task { await store.signOut() } }
                             .buttonStyle(SecondaryButtonStyle())
                         Button(role: .destructive) {
@@ -266,7 +272,7 @@ struct ProfileView: View {
             Button("Delete permanently") { confirmingDelete = true }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(confirmation != "DELETE" || password.isEmpty)
-                .confirmationDialog("Permanently delete \(profile.display_name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                .confirmationDialog("Permanently delete \(store.snapshot?.profile.display_name ?? profile.display_name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                     Button("Delete account", role: .destructive) {
                         guard confirmation == "DELETE", !password.isEmpty, !store.busy else { return }
                         Task {
@@ -280,5 +286,75 @@ struct ProfileView: View {
                     Text("This cannot be undone.")
                 }
         }
+    }
+}
+
+private struct EditProfileView: View {
+    let profile: Profile
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var handle: String
+    @State private var bio: String
+
+    init(profile: Profile) {
+        self.profile = profile
+        _name = State(initialValue: profile.display_name)
+        _handle = State(initialValue: profile.handle)
+        _bio = State(initialValue: profile.bio)
+    }
+
+    private var cleanName: String { name.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+    private var username: String {
+        let value = handle.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return value.hasPrefix("@") ? String(value.dropFirst()) : value
+    }
+
+    private var validName: Bool { (1...60).contains(cleanName.unicodeScalars.count) }
+    private var validHandle: Bool { username.range(of: #"^[a-z0-9_]{3,32}$"#, options: .regularExpression) != nil }
+    private var canSave: Bool {
+        validName && validHandle && bio.unicodeScalars.count <= 240
+        && (cleanName != profile.display_name || username != profile.handle || bio != profile.bio)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Display name").font(.headline)
+                TextField("Your name", text: $name)
+                    .accessibilityLabel("Display name")
+                    .sbField()
+                if !validName { Text("Use 1–60 characters.").foregroundStyle(Color.sbRed) }
+                Text("Username").font(.headline)
+                TextField("Choose a username", text: $handle)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .accessibilityLabel("Username")
+                    .sbField()
+                Text("Friends can find you by your @username. Use 3–32 letters, numbers or underscores.")
+                    .font(.subheadline).foregroundStyle(validHandle ? Color.secondary : Color.sbRed)
+                Text("Bio (optional)").font(.headline)
+                TextField("What’s your game?", text: $bio, axis: .vertical)
+                    .lineLimit(2...5).accessibilityLabel("Bio").sbField()
+                Text("\(bio.unicodeScalars.count)/240")
+                    .font(.footnote).foregroundStyle(bio.unicodeScalars.count > 240 ? Color.sbRed : Color.secondary)
+                Button("Save profile") {
+                    guard canSave, !store.busy else { return }
+                    let fields = ["display_name": cleanName, "handle": username,
+                                  "bio": bio.trimmingCharacters(in: .whitespacesAndNewlines),
+                                  "avatar_color": profile.avatar_color]
+                    Task { if await store.perform("update_profile", fields) { dismiss() } }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(!canSave)
+            }
+            .padding(20).disabled(store.busy)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.sbBlack.ignoresSafeArea())
+        .navigationTitle("Edit profile")
+        .interactiveDismissDisabled(store.busy)
     }
 }

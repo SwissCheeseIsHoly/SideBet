@@ -187,7 +187,13 @@ final class AppStore: ObservableObject {
 
     func refresh() async {
         guard snapshot != nil else { return }
-        _ = await run { display(try await service.snapshot()) }
+        _ = await run {
+            do { display(try await service.snapshot()) }
+            catch {
+                if !Task.isCancelled { outOfDate = true }
+                throw error
+            }
+        }
     }
 
     @discardableResult

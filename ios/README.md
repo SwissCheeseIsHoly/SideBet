@@ -1,11 +1,11 @@
 # SideBet for iPhone
 
-Native SwiftUI app for iOS 17 and later. The two tabs are Bets and Friends. New bets use Yes and No. The app can also manage existing multi-option and fixed bets. The website still handles admin tools, detailed setup and email callbacks.
+Native SwiftUI app for iOS 17 and later. The two tabs are Bets and Friends. New bets use Yes and No. The app can also manage existing multi-option and fixed bets. The website still handles admin tools, detailed setup and email callbacks. Edit your display name, username and bio from the account button. Share an invite link or show your QR code in Friends. The app checks for changes every 20 seconds while active. Pull down for an immediate update.
 
 ## Development checkpoint
 
 - Open `ios/SideBet.xcodeproj` in Xcode and select the shared SideBet scheme. Keep the website's `public/sports` directory in place for the seven covers.
-- The app uses the same public Supabase endpoint, profiles, private bet prices and credit balances as the website. **Actions with a real account affect live data**. Use dedicated test profiles. The tests below use mock responses only.
+- The app uses the same public Supabase endpoint, profiles, private bet prices and credit balances as the website. **Actions with a real account affect live data**. Use dedicated test profiles. The tests below use isolated profiles and simulated authentication. They never submit to the hosted project.
 - Run `swift test --package-path ios` from the repository root. Check iOS compilation with the command below on a Mac with full Xcode.
 - The deployment team is unset. The bundle ID `com.swisscheeseisholy.sidebet` is provisional. Device signing, a native iPhone test and TestFlight upload are still pending.
 
@@ -13,6 +13,17 @@ Native SwiftUI app for iOS 17 and later. The two tabs are Bets and Friends. New 
 xcodebuild -project ios/SideBet.xcodeproj -scheme SideBet -configuration Debug \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
+
+## Test both sides of a bet
+
+With Node 24, Swift and the project's locked dependencies installed, run the following commands from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+node ios/Integration/run.mjs
+```
+
+The test runs two native clients against a temporary in-memory PostgreSQL database with the repository's migrations. It checks profile editing, friend requests, a decimal wager, a partial cash-out, manual lock, unanimous resolution, pending credit notes and both final balances. Auth is simulated, and the native HTTP requests travel over local pipes. This test requires neither a Supabase login nor a signing identity.
 
 ## Try it on the simulator
 
