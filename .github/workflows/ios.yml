@@ -1,0 +1,28 @@
+name: Check SideBet for iPhone
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'public/sports/**'
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test offline account and betting logic
+        run: swift test --package-path ios
+      - name: Build unsigned app for the iPhone simulator
+        run: |
+          xcodebuild -project ios/SideBet.xcodeproj -scheme SideBet -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/SideBet" \
+            CODE_SIGNING_ALLOWED=NO build
