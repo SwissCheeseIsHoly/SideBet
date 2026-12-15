@@ -17,6 +17,7 @@ extension Snapshot {
 
     func betStatus(_ bet: Bet, now: Date) -> (text: String, attention: Bool) {
         let mine = participants.first { $0.bet_id == bet.id && $0.user_id == profile.id }
+        if mine?.status == "declined" { return ("Declined", false) }
         switch bet.status {
         case "resolved": return (bet.outcome ?? "Settled", false)
         case "cancelled": return ("Cancelled", false)
@@ -50,7 +51,7 @@ extension Snapshot {
 extension Bet {
     var lockDate: Date? {
         guard let deadline else { return nil }
-        return (try? Date(deadline, strategy: .iso8601.time(includingFractionalSeconds: true)))
+        return (try? Date(deadline, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
             ?? (try? Date(deadline, strategy: .iso8601))
     }
 }

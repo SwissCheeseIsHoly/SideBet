@@ -46,3 +46,24 @@ jobs:
           name: SideBet-iPhone-previews
           path: ${{ runner.temp }}/screens
           retention-days: 7
+
+  release:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the release build for iPhone without a signing identity
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/SideBet.xcodeproj -scheme SideBet -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/SideBet" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/SideBet/Build/Products/Release-iphoneos/SideBet.app"
+          test -f "$app/Assets.car"
+          test "$(find "$app" -name '*-sm.webp' | wc -l | tr -d ' ')" = "7"
+          if grep -aq offlineUITests "$app/SideBet"; then
+            echo "Debug fixture found in release build"
+            exit 1
+          fi
