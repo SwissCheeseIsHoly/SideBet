@@ -78,7 +78,15 @@ async function respond([path, authorization, body]) {
   const snapshot = fn === "sb_snapshot";
   const args = snapshot ? "" : "$1::jsonb -> 'payload'";
   const sql = `select public.${fn}(${args})::text as result`;
-  return (await db.query(sql, snapshot ? [] : [body])).rows[0].result;
+  try {
+    const { rows } = await db.query(sql, snapshot ? [] : [body]);
+    return rows[0].result;
+  } catch (error) {
+    // Mirror PostgREST's response for a user-facing database exception.
+    // Unexpected SQL or transport failures must still fail the whole test.
+    if (error.code !== "P0001") throw error;
+    return JSON.stringify({ code: error.code, message: error.message });
+  }
 }
 
 async function run(binary) {
@@ -122,7 +130,7 @@ try {
   await seed();
   await run(binary);
   console.log(
-    "PASS: native Swift → in-memory PostgreSQL. Friends, market trades, cash-out, result, and settled balances.",
+    "PASS: native Swift → in-memory PostgreSQL. Friends, trade retries, stale prices, cash-out, lock, disputes, declined notes and settled balances.",
   );
 } catch (error) {
   console.error(error.message);

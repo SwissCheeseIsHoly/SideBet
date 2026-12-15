@@ -42,9 +42,7 @@ private final class PipeHTTP: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         do {
-            guard let url = request.url, request.httpMethod == "POST",
-                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
-            else { throw Failure("Expected POST") }
+            guard let url = request.url, request.httpMethod == "POST" else { throw Failure("Expected POST") }
             let route = url.path + (url.query.map { "?" + $0 } ?? "")
             let auth = request.value(forHTTPHeaderField: "Authorization") ?? ""
             let raw = String(decoding: try body(), as: UTF8.self)
@@ -52,8 +50,13 @@ private final class PipeHTTP: URLProtocol, @unchecked Sendable {
             line.append(10)
             try FileHandle.standardOutput.write(contentsOf: line)
             guard let reply = readLine() else { throw Failure("Database runner closed") }
+            let data = Data(reply.utf8)
+            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let status = json?["code"] as? String == "P0001" ? 400 : 200
+            guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+            else { throw Failure("Invalid response") }
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(reply.utf8))
+            client?.urlProtocol(self, didLoad: data)
             client?.urlProtocolDidFinishLoading(self)
         } catch {
             client?.urlProtocol(self, didFailWithError: error)
@@ -63,6 +66,16 @@ private final class PipeHTTP: URLProtocol, @unchecked Sendable {
 
 @main
 private struct NativeFlow {
+    static func expectRejection(_ player: SBService, _ action: String, _ payload: [String: Any],
+                                containing reason: String) async throws {
+        do {
+            _ = try await player.action(action, payload)
+            throw Failure("Unexpected success for " + action)
+        } catch SBServiceError.message(let message) {
+            try check(message.contains(reason), "Unexpected rejection for " + action + " — " + message)
+        }
+    }
+
     static func player(_ name: String) async throws -> SBService {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [PipeHTTP.self]
@@ -107,6 +120,11 @@ private struct NativeFlow {
         else { throw Failure("Initial invitation or quote missing") }
         let purchase = buy.payload(id: bet.id, version: invited.market_version, request: UUID())
         let bought = try await guest.action("trade_market", purchase)
+        let retried = try await guest.action("trade_market", purchase)
+        try check(retried.market_trades == bought.market_trades && Set(retried.market_positions) == Set(bought.market_positions),
+                  "Retrying a purchase changed the position")
+        let stale = buy.payload(id: bet.id, version: invited.market_version, request: UUID())
+        try await expectRejection(guest, "trade_market", stale, containing: "Prices changed")
         guard let updated = bought.bets.first, updated.market_version == 2,
               let held = bought.market_positions.first(where: { $0.user_id == friend.id })?.shares,
               abs(held - buy.shares) < 0.000002 else { throw Failure("Purchase differs from quote") }
@@ -120,22 +138,44 @@ private struct NativeFlow {
 
         let locked = try await host.action("lock_bet", ["id": bet.id])
         try check(locked.bets.first?.status == "locked", "Lock failed")
-        let proposed = try await host.action("propose_result", ["id": bet.id, "outcome": "Yes"])
+        guard let lockedVersion = locked.bets.first?.market_version else { throw Failure("Missing locked market") }
+        let late = buy.payload(id: bet.id, version: lockedVersion, request: UUID())
+        try await expectRejection(guest, "trade_market", late, containing: "locked")
+        let proposed = try await host.action("propose_result", ["id": bet.id, "outcome": "No"])
         try check(proposed.bets.first?.status == "proposed", "Result proposal failed")
+        let disputed = try await guest.action("vote_result", [
+            "id": bet.id, "approve": false, "note": "Check the final score"
+        ])
+        try check(disputed.bets.first?.status == "locked" && disputed.obligations.isEmpty,
+                  "Disputing a result should leave picks locked without an IOU")
+        _ = try await host.action("propose_result", ["id": bet.id, "outcome": "Yes"])
         let resolved = try await guest.action("vote_result", ["id": bet.id, "approve": true])
         guard resolved.bets.first?.status == "resolved", resolved.obligations.count == 1,
               let debt = resolved.obligations.first, debt.debtor_id == friend.id, debt.creditor_id == owner.id,
               debt.remaining > 0, (debt.remaining * 100).rounded() == ((buy.credits - sell.credits) * 100).rounded()
         else { throw Failure("Unexpected IOU after confirmation") }
 
-        let sent = try await guest.action("send_settlement", [
+        let payment: [String: Any] = [
             "creditor_id": owner.id, "amount": debt.remaining, "method": "Other", "note": "Covered lunch"
-        ])
+        ]
+        let sent = try await guest.action("send_settlement", payment)
         guard let note = sent.settlements.first, note.status == "pending",
               sent.obligations.first?.remaining == debt.remaining else { throw Failure("Incorrect pending balance") }
-        let received = try await host.action("respond_settlement", ["id": note.id, "accept": true])
+        try await expectRejection(guest, "send_settlement", payment, containing: "pending")
+        try await expectRejection(guest, "respond_settlement", ["id": note.id, "accept": true],
+                                  containing: "Only the recipient")
+        let declined = try await host.action("respond_settlement", ["id": note.id, "accept": false])
+        try check(declined.settlements.first?.status == "declined" && declined.obligations.first?.remaining == debt.remaining,
+                  "Declining a note should leave the original IOU intact")
+        let resent = try await guest.action("send_settlement", payment)
+        guard let retry = resent.settlements.first(where: { $0.status == "pending" }), retry.id != note.id
+        else { throw Failure("Could not send another note after a decline") }
+        let received = try await host.action("respond_settlement", ["id": retry.id, "accept": true])
+        try await expectRejection(host, "respond_settlement", ["id": retry.id, "accept": true],
+                                  containing: "already been answered")
         for state in [received, try await guest.snapshot()] {
-            try check(state.settlements.first?.status == "accepted" && state.obligations.first?.remaining == 0,
+            try check(state.settlements.contains { $0.id == retry.id && $0.status == "accepted" }
+                      && state.obligations.first?.remaining == 0,
                       "Balances did not settle for both players")
         }
     }

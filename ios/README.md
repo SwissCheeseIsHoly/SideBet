@@ -23,7 +23,9 @@ pnpm install --frozen-lockfile
 node ios/Integration/run.mjs
 ```
 
-The test runs two native clients against a temporary in-memory PostgreSQL database with the repository's migrations. It checks profile editing, friend requests, a decimal wager, a partial cash-out, manual lock, unanimous resolution, pending credit notes and both final balances. Auth is simulated, and the native HTTP requests travel over local pipes. This test requires neither a Supabase login nor a signing identity.
+The test runs two native clients against a temporary in-memory PostgreSQL database with the repository's migrations. It checks profile editing, friend requests, a decimal wager, a partial cash-out and manual lock. Retrying a trade must leave positions unchanged. Stale prices and late orders must be rejected. A dispute must leave both balances untouched until both players agree on a result.
+
+The settlement test checks that a pending note reserves the amount, only its recipient can approve it, and declining leaves the debt intact. The sender can try again. Accepting the new note clears the debt for both players exactly once. Sign-in is simulated and requests travel over local pipes. No Supabase login or signing identity is required.
 
 ## Try it on the simulator
 
