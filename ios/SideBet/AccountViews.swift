@@ -1,0 +1,280 @@
+import SwiftUI
+
+struct WelcomeView: View {
+    @State private var sport = [
+        "cliff-diving", "hurdles", "motocross", "mountain-biking",
+        "pole-vault", "skateboarding", "surfing"
+    ].randomElement() ?? "surfing"
+    @State private var entry: AccountMode?
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Wordmark()
+                    Spacer(minLength: 0)
+                    SportCover(sport: sport)
+                        .frame(maxWidth: .infinity, maxHeight: min(310, proxy.size.height * 0.34))
+                        .mask(LinearGradient(colors: [.clear, .white, .white, .clear],
+                                             startPoint: .top, endPoint: .bottom))
+                    VStack(alignment: .leading, spacing: -6) {
+                        Text("YOUR CREW.")
+                        Text("YOUR ODDS.").foregroundStyle(Color.sbRed)
+                    }
+                    .font(.system(size: 54, weight: .black, design: .default).italic())
+                    .tracking(-2.6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .accessibilityElement(children: .combine)
+                    Text("Make a private bet. Pick a side. Keep score with friends.")
+                        .font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button { entry = .signup } label: {
+                        Label("Create account", systemImage: "arrow.right")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    Button("Log in") { entry = .login }.buttonStyle(SecondaryButtonStyle())
+                    Label("Credits only. No real money.", systemImage: "lock.fill")
+                        .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                }
+                .padding(22)
+                .frame(maxWidth: 530, minHeight: proxy.size.height, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .background(Color.sbBlack.ignoresSafeArea())
+        .sheet(item: $entry) { mode in AccountForm(mode: mode) }
+        .storeAlert()
+    }
+}
+
+private enum AccountMode: String, Identifiable {
+    case signup = "Create account"
+    case login = "Log in"
+    case reset = "Reset password"
+    case confirm = "Confirm email"
+    var id: String { rawValue }
+}
+
+private struct AccountForm: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var mode: AccountMode
+    @State private var email = ""
+    @State private var password = ""
+    @State private var name = ""
+    @State private var notice = ""
+
+    init(mode: AccountMode) { _mode = State(initialValue: mode) }
+
+    private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var submitTitle: String {
+        switch mode {
+        case .reset: return "Send reset link"
+        case .confirm: return "Resend confirmation link"
+        default: return mode.rawValue
+        }
+    }
+
+    private var valid: Bool {
+        guard !address.isEmpty else { return false }
+        switch mode {
+        case .signup: return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
+        case .login: return !password.isEmpty
+        default: return true
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if mode == .reset {
+                        Text("Open the latest email link to choose a new password on SideBet’s website. Then return here to log in.")
+                            .foregroundStyle(.secondary)
+                    }
+                    if mode == .confirm {
+                        Text("Open the newest confirmation link in your inbox, then return here to log in. Check your spam folder too.")
+                            .foregroundStyle(.secondary)
+                    }
+                    if mode == .signup {
+                        Text("Display name").font(.headline)
+                        TextField("Choose a unique name", text: $name)
+                            #if os(iOS)
+                            .textContentType(.nickname)
+                            #endif
+                            .sbField()
+                    }
+                    Text("Email").font(.headline)
+                    TextField("you@example.com", text: $email)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.emailAddress)
+                        .textContentType(mode == .login ? .username : .emailAddress)
+                        #endif
+                        .sbField()
+                        .onChange(of: email) { _, _ in notice = "" }
+                    if mode == .login || mode == .signup {
+                        Text("Password").font(.headline)
+                        SecureField("Password", text: $password)
+                            #if os(iOS)
+                            .textContentType(mode == .login ? .password : .newPassword)
+                            #endif
+                            .sbField()
+                        if mode == .signup {
+                            Text("At least 6 characters, including an uppercase letter and a number.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    if !notice.isEmpty {
+                        Label(notice, systemImage: "envelope.fill")
+                            .font(.subheadline).accessibilityElement(children: .combine)
+                    }
+                    Button(store.busy ? "Please wait…" : submitTitle) { Task { await submit() } }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(!valid)
+                    if mode == .login {
+                        next("Forgot password?", .reset)
+                        next("Resend confirmation email", .confirm)
+                        next("Create account", .signup)
+                    } else {
+                        next("Back to log in", .login)
+                    }
+                }
+                .padding(20)
+                .disabled(store.busy)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.sbBlack.ignoresSafeArea())
+            .navigationTitle(mode.rawValue)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }.disabled(store.busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(store.busy)
+        .storeAlert()
+    }
+
+    private func next(_ title: String, _ newMode: AccountMode) -> some View {
+        Button(title) {
+            password = ""
+            notice = ""
+            mode = newMode
+        }.buttonStyle(SecondaryButtonStyle())
+    }
+
+    private func submit() async {
+        guard valid, !store.busy else { return }
+        notice = ""
+        switch mode {
+        case .login:
+            if await store.signIn(email: address, password: password) { password = "" }
+        case .signup:
+            guard let active = await store.signUp(name: name, email: address, password: password) else { return }
+            password = ""
+            if !active {
+                mode = .confirm
+                notice = "Check \(address) for a link. If you already confirmed, log in instead."
+            }
+        case .confirm:
+            if await store.resendConfirmation(email: address) {
+                notice = "If your account is awaiting confirmation, check \(address) for the newest link."
+            }
+        case .reset:
+            if await store.resetPassword(email: address) {
+                notice = "If there’s an account for \(address), check your email for a reset link."
+            }
+        }
+    }
+}
+
+struct ProfileView: View {
+    let profile: Profile
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var deleting = false
+    @State private var password = ""
+    @State private var confirmation = ""
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Wordmark()
+                    Text(profile.display_name).font(.largeTitle.bold())
+                    Text("@\(profile.handle)").foregroundStyle(.secondary)
+                    if !profile.bio.isEmpty { Text(profile.bio) }
+                    Divider()
+                    if deleting {
+                        deletion
+                    } else {
+                        Button("Log out") { Task { await store.signOut() } }
+                            .buttonStyle(SecondaryButtonStyle())
+                        Button(role: .destructive) {
+                            deleting = true
+                        } label: {
+                            Text("Delete account").frame(maxWidth: .infinity, minHeight: 52)
+                        }
+                    }
+                }
+                .padding(20)
+                .disabled(store.busy)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.sbBlack.ignoresSafeArea())
+            .navigationTitle("Profile")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }.disabled(store.busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(store.busy)
+        .storeAlert()
+    }
+
+    private var deletion: some View {
+        Group {
+            Text("Delete your account?").font(.title2.bold())
+            Text("This permanently removes your login, profile, friendships and comments. Other players keep shared bets and settlement history under a deleted player label.")
+            Text("Finish active bets and settle outstanding credits first.").foregroundStyle(.secondary)
+            SecureField("Current SideBet password", text: $password)
+                #if os(iOS)
+                .textContentType(.password)
+                #endif
+                .sbField()
+            TextField("Type DELETE to confirm", text: $confirmation)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.characters)
+                #endif
+                .sbField()
+            Button("Keep my account") {
+                password = ""
+                confirmation = ""
+                deleting = false
+            }.buttonStyle(SecondaryButtonStyle())
+            Button("Delete permanently") { confirmingDelete = true }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(confirmation != "DELETE" || password.isEmpty)
+                .confirmationDialog("Permanently delete \(profile.display_name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                    Button("Delete account", role: .destructive) {
+                        guard confirmation == "DELETE", !password.isEmpty, !store.busy else { return }
+                        Task {
+                            _ = await store.deleteAccount(password: password)
+                            password = ""
+                            confirmation = ""
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This cannot be undone.")
+                }
+        }
+    }
+}

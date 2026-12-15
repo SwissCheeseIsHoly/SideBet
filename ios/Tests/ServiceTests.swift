@@ -1,0 +1,168 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import Testing
+@testable import SideBetCore
+
+private final class TestStore: SessionStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var token: String?
+    func read() -> String? { lock.withLock { token } }
+    func write(_ token: String) { lock.withLock { self.token = token } }
+    func clear() { lock.withLock { token = nil } }
+}
+
+// Intercept every request in the injected URLSession, including unexpected ones.
+private final class StubHTTP: URLProtocol, @unchecked Sendable {
+    struct Reply {
+        let status: Int
+        let body: String
+        init(_ body: String, status: Int = 200) {
+            self.body = body
+            self.status = status
+        }
+    }
+
+    final class Queue: @unchecked Sendable {
+        private let lock = NSLock()
+        private var replies: [Reply] = []
+        private var log: [URLRequest] = []
+        var requests: [URLRequest] { lock.withLock { log } }
+
+        func reset(_ replies: [Reply]) {
+            lock.withLock {
+                self.replies = replies
+                log.removeAll()
+            }
+        }
+
+        func reply(to request: URLRequest) -> Reply {
+            lock.withLock {
+                log.append(request)
+                return replies.isEmpty ? Reply("{}", status: 500) : replies.removeFirst()
+            }
+        }
+    }
+
+    static let queue = Queue()
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let reply = Self.queue.reply(to: request)
+        let response = HTTPURLResponse(url: request.url!, statusCode: reply.status,
+                                       httpVersion: "HTTP/1.1", headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+// The URLProtocol queue is shared only by this suite.
+@Suite(.serialized)
+struct ServiceTests {
+    private let store = TestStore()
+    private let email = "alex@example.org"
+    private let password = "Fixture1"
+    private let session = StubHTTP.Reply(#"{"user":{"id":"A"},"expires_at":3000000000,"access_token":"first","refresh_token":"saved"}"#)
+    private let rotated = StubHTTP.Reply(#"{"user":{"id":"A"},"expires_at":3000000000,"access_token":"second","refresh_token":"rotated"}"#)
+    private let user = StubHTTP.Reply(#"{"id":"A","email":"alex@example.org"}"#)
+    private let snapshot = StubHTTP.Reply(#"""
+    {
+      "is_admin":false,"suspended":false,
+      "profile":{"id":"A","display_name":"Alex","handle":"alex","bio":"","avatar_color":"#abcdef","invite_code":"TEST"},
+      "profiles":[{"id":"B","display_name":"Bob","handle":"bob","bio":"","avatar_color":"#adefad"}],
+      "friendships":[{"id":"F","sender_id":"A","recipient_id":"B","status":"accepted","created_at":"2026-01-01T00:00:00+00"}],
+      "bets":[{"id":"Z","creator_id":"B","title":"The bet","description":"The rules","category":"Game night","stake":10.5,"deadline":null,"market_kind":"fixed","liquidity":null,"quantities":null,"market_version":0,"status":"open","options":["Yes","No"],"outcome":null,"resolution_note":"","created_at":"2026-01-01T00:00:00+00"}],
+      "participants":[{"bet_id":"Z","user_id":"A","option":null,"status":"invited"}],
+      "votes":[],"obligations":[],"settlements":[],"comments":[],
+      "market_positions":[],"market_accounts":[],"market_trades":[]
+    }
+    """#)
+
+    private func service(_ replies: StubHTTP.Reply...) -> SBService {
+        StubHTTP.queue.reset(replies)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubHTTP.self]
+        return SBService(http: URLSession(configuration: config), store: store)
+    }
+
+    private var requests: [URLRequest] { StubHTTP.queue.requests }
+    private var paths: [String] { requests.compactMap { $0.url?.path } }
+
+    @Test func signupAndRecoveryUseWebConfirmation() async throws {
+        let api = service(.init("true"), user, .init("{}"), .init("{}"))
+        #expect(try await api.restore() == false)
+        await #expect(throws: SBServiceError.self) {
+            try await api.signUp(name: "Alex", email: email, password: "weak")
+        }
+        #expect(requests.isEmpty)
+        #expect(try await api.signUp(name: "Alex", email: email, password: password) == false)
+        #expect(store.read() == nil)
+        try await api.resetPassword(email: email)
+        try await api.resendConfirmation(email: email)
+        #expect(paths == ["/rest/v1/rpc/sb_name_available", "/auth/v1/signup", "/auth/v1/recover", "/auth/v1/resend"])
+        for request in requests.dropFirst() {
+            let url = try #require(request.url)
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            #expect(query == [URLQueryItem(name: "redirect_to", value: "https://swisscheeseisholy.github.io/SideBet/")])
+        }
+    }
+
+    @Test func retriesWithNewTokenAndDecodesBet() async throws {
+        let api = service(session, .init("{}", status: 401), rotated, snapshot, snapshot)
+        try await api.signIn(email: email, password: password)
+        #expect(store.read() == "saved")
+        let state = try await api.snapshot()
+        #expect(state.profile.id == "A")
+        let bet = try #require(state.bets.first)
+        #expect(bet.deadline == nil)
+        #expect(bet.stake == 10.5)
+        #expect(store.read() == "rotated")
+        let updated = try await api.action("vote_result", ["id": "Z", "approve": true])
+        let friend = try #require(updated.profiles.first)
+        #expect(friend.invite_code == nil)
+        #expect(paths == ["/auth/v1/token", "/rest/v1/rpc/sb_snapshot", "/auth/v1/token",
+                          "/rest/v1/rpc/sb_snapshot", "/rest/v1/rpc/sb_vote_result"])
+        let headers = requests.compactMap { $0.value(forHTTPHeaderField: "Authorization") }
+        #expect(headers == ["Bearer first", "Bearer second", "Bearer second"])
+    }
+
+    @Test func restoreSharesOneRefreshAndLogoutIsLocal() async throws {
+        store.write("saved")
+        let api = service(rotated, .init(""))
+        async let first = api.restore()
+        async let second = api.restore()
+        let results = try await (first, second)
+        #expect(results.0 && results.1)
+        #expect(store.read() == "rotated")
+        await api.signOut()
+        #expect(store.read() == nil)
+        #expect(paths == ["/auth/v1/token", "/auth/v1/logout"])
+        #expect(requests.first?.url?.query == "grant_type=refresh_token")
+        #expect(requests.last?.url?.query == "scope=local")
+    }
+
+    @Test func rejectedRefreshClearsStoredSession() async throws {
+        store.write("expired")
+        let api = service(.init("{}", status: 400))
+        #expect(try await api.restore() == false)
+        #expect(store.read() == nil)
+    }
+
+    @Test func deletionRequiresReauthenticationAndServerApproval() async throws {
+        let blocked = StubHTTP.Reply(#"{"code":"P0001","message":"Finish active bets."}"#, status: 400)
+        let api = service(session, user, rotated, blocked, user, rotated, .init("true"))
+        try await api.signIn(email: email, password: password)
+        await #expect(throws: SBServiceError.message("Finish active bets.")) {
+            try await api.deleteAccount(password: password)
+        }
+        #expect(store.read() == "rotated")
+        try await api.deleteAccount(password: password)
+        #expect(store.read() == nil)
+        let sequence = ["/auth/v1/user", "/auth/v1/token", "/rest/v1/rpc/sb_delete_account"]
+        #expect(paths == ["/auth/v1/token"] + sequence + sequence)
+        #expect(requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer second")
+    }
+}
