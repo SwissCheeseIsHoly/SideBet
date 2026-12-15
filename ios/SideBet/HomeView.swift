@@ -24,6 +24,9 @@ struct HomeView: View {
                 }
             }
             .refreshable { await store.refresh() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if store.outOfDate { UpdateWarning() }
+            }
             .toolbar {
                 ToolbarItem(placement: .principal) { Wordmark() }
                 ToolbarItem(placement: .primaryAction) {
@@ -143,6 +146,19 @@ struct HomeView: View {
     }
 }
 
+struct UpdateWarning: View {
+    @EnvironmentObject private var store: AppStore
+
+    var body: some View {
+        Button { Task { await store.refresh() } } label: {
+            Label("Unable to update. Tap to retry.", systemImage: "arrow.clockwise")
+                .font(.subheadline.bold()).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.sbRed.opacity(0.22))
+        }.buttonStyle(.plain).disabled(store.busy)
+    }
+}
+
 private struct BetCard: View {
     let snapshot: Snapshot
     let bet: Bet
@@ -170,7 +186,7 @@ private struct BetCard: View {
                         HStack {
                             Text(bet.options[i]).lineLimit(1)
                             Spacer(minLength: 4)
-                            Text(market.prices[i], format: .percent.precision(.fractionLength(0)))
+                            Text(market.prices[i], format: .percent.precision(.fractionLength(0...1)))
                                 .monospacedDigit().bold()
                         }
                         .font(.subheadline).padding(12)

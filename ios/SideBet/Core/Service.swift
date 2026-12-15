@@ -96,6 +96,25 @@ actor SBService {
         let refresh_token: String
         let expires_at: TimeInterval
         let user: User
+
+        private enum CodingKeys: String, CodingKey {
+            case access_token, refresh_token, expires_at, expires_in, user
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            access_token = try values.decode(String.self, forKey: .access_token)
+            refresh_token = try values.decode(String.self, forKey: .refresh_token)
+            user = try values.decode(User.self, forKey: .user)
+            // Like the web client, fall back to the relative lifetime if needed.
+            if let expiry = try values.decodeIfPresent(TimeInterval.self, forKey: .expires_at), expiry > 0 {
+                expires_at = expiry
+            } else {
+                let lifetime = try values.decode(TimeInterval.self, forKey: .expires_in)
+                guard lifetime > 0 else { throw SBServiceError.invalidResponse }
+                expires_at = Date().timeIntervalSince1970 + lifetime
+            }
+        }
     }
 
     private let http: URLSession
@@ -203,7 +222,15 @@ actor SBService {
 
     func action(_ name: String, _ payload: [String: Any]) async throws -> Snapshot {
         guard Self.actions.contains(name) else { throw SBServiceError.message("Unknown action.") }
-        return try await load("sb_" + name, body: ["payload": payload])
+        // Foundation can write 0.1 as 0.10000000000000001. PostgreSQL enforces
+        // exact cents and microshares, so send the same decimal numbers as the web app.
+        var fields = payload
+        for key in ["stake", "liquidity", "budget", "shares", "min_shares", "min_proceeds", "amount"] {
+            guard let value = payload[key] as? Double else { continue }
+            guard value.isFinite else { throw SBServiceError.invalidResponse }
+            fields[key] = NSDecimalNumber(string: String(value), locale: Locale(identifier: "en_US_POSIX"))
+        }
+        return try await load("sb_" + name, body: ["payload": fields])
     }
 
     private func load(_ function: String, body: [String: Any]) async throws -> Snapshot {
@@ -338,9 +365,12 @@ actor SBService {
         }
         guard (200...299).contains(status) else {
             let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            let code = error?["code"] as? String ?? error?["error_code"] as? String
+            let code = error?["code"] as? String ?? error?["error_code"] as? String ?? error?["error"] as? String
             if status == 429 { throw SBServiceError.message("Too many requests. Wait a minute and try again.") }
-            if status == 401 || code == "28000" || (status == 400 && query.first?.value == "refresh_token") {
+            let invalidRefresh = status == 400 && query.first?.value == "refresh_token"
+                && ["refresh_token_not_found", "refresh_token_already_used", "session_not_found",
+                    "session_expired", "invalid_grant"].contains(code ?? "")
+            if status == 401 || code == "28000" || invalidRefresh {
                 throw SBServiceError.sessionExpired
             }
             switch code {

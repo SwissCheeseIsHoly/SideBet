@@ -38,8 +38,22 @@ private final class StubHTTP: URLProtocol, @unchecked Sendable {
         }
 
         func reply(to request: URLRequest) -> Reply {
-            lock.withLock {
-                log.append(request)
+            var recorded = request
+            // URLSession can convert the POST body to a stream before interception.
+            if request.httpBody == nil, let stream = request.httpBodyStream {
+                stream.open()
+                defer { stream.close() }
+                var bytes = [UInt8](repeating: 0, count: 1024)
+                var data = Data()
+                while true {
+                    let count = stream.read(&bytes, maxLength: bytes.count)
+                    guard count > 0 else { break }
+                    data.append(contentsOf: bytes.prefix(count))
+                }
+                recorded.httpBody = data
+            }
+            return lock.withLock {
+                log.append(recorded)
                 return replies.isEmpty ? Reply("{}", status: 500) : replies.removeFirst()
             }
         }
@@ -146,9 +160,61 @@ struct ServiceTests {
 
     @Test func rejectedRefreshClearsStoredSession() async throws {
         store.write("expired")
-        let api = service(.init("{}", status: 400))
+        let api = service(.init(#"{"error_code":"refresh_token_not_found"}"#, status: 400))
         #expect(try await api.restore() == false)
         #expect(store.read() == nil)
+    }
+
+    @Test func unexpectedBadRequestPreservesRefreshTokenForRetry() async throws {
+        store.write("saved")
+        let api = service(.init(#"{"code":"bad_json"}"#, status: 400), rotated)
+        await #expect(throws: SBServiceError.self) { try await api.restore() }
+        #expect(store.read() == "saved")
+        #expect(try await api.restore())
+        #expect(store.read() == "rotated")
+    }
+
+    @Test func relativeLifetimesWorkForPasswordAndRefreshGrants() async throws {
+        let short = StubHTTP.Reply(#"{"user":{"id":"A"},"expires_in":30,"access_token":"first","refresh_token":"saved"}"#)
+        let fresh = StubHTTP.Reply(#"{"user":{"id":"A"},"expires_in":3600,"access_token":"second","refresh_token":"rotated"}"#)
+        let api = service(short, fresh, snapshot, snapshot)
+        try await api.signIn(email: email, password: password)
+        #expect(store.read() == "saved")
+        _ = try await api.snapshot()
+        _ = try await api.snapshot()
+        #expect(store.read() == "rotated")
+        #expect(paths == ["/auth/v1/token", "/auth/v1/token", "/rest/v1/rpc/sb_snapshot", "/rest/v1/rpc/sb_snapshot"])
+        #expect(requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer second")
+    }
+
+    @Test func sendsExactDecimalNumbersAndPreservesBooleans() async throws {
+        let api = service(session, snapshot, snapshot, snapshot, snapshot)
+        try await api.signIn(email: email, password: password)
+        _ = try await api.action("create_bet", ["stake": 5.13, "liquidity": 10.1, "accept_backing": true])
+        _ = try await api.action("trade_market", ["side": "buy", "budget": 0.1, "min_shares": 0.999999])
+        _ = try await api.action("trade_market", ["side": "sell", "shares": 34.987653, "min_proceeds": 0.1])
+        _ = try await api.action("send_settlement", ["amount": 0.09, "creditor_id": "B", "method": "Other"])
+        // Decode raw JSON as Decimal. Reading back as Double would hide extra digits.
+        struct Envelope: Decodable {
+            struct Fields: Decodable {
+                let stake, liquidity, budget, min_shares, shares, min_proceeds, amount: Decimal?
+                let accept_backing: Bool?
+            }
+            let payload: Fields
+        }
+        let bodies = try requests.dropFirst().map { request in
+            let data = try #require(request.httpBody)
+            return try JSONDecoder().decode(Envelope.self, from: data).payload
+        }
+        try #require(bodies.count == 4)
+        #expect(bodies[0].stake == Decimal(string: "5.13"))
+        #expect(bodies[0].liquidity == Decimal(string: "10.1"))
+        #expect(bodies[0].accept_backing == true)
+        #expect(bodies[1].budget == Decimal(string: "0.1"))
+        #expect(bodies[1].min_shares == Decimal(string: "0.999999"))
+        #expect(bodies[2].shares == Decimal(string: "34.987653"))
+        #expect(bodies[2].min_proceeds == Decimal(string: "0.1"))
+        #expect(bodies[3].amount == Decimal(string: "0.09"))
     }
 
     @Test func deletionRequiresReauthenticationAndServerApproval() async throws {

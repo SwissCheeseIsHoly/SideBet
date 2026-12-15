@@ -200,6 +200,7 @@ struct CreateBetView: View {
         HStack(spacing: 12) {
             ForEach(["Yes", "No"], id: \.self) { option in
                 PickTile(label: option, selected: option == pick) { pick = option }
+                    .accessibilityIdentifier("open-" + option)
             }
         }
         WagerField(label: "Opening wager", text: $wager).betPanel()
@@ -212,6 +213,7 @@ struct CreateBetView: View {
             if let limit, let stake {
                 Toggle("I accept up to \(creditText(limit)) of host risk in addition to my \(creditText(stake)) wager.", isOn: $accepted)
                     .frame(minHeight: 52)
+                    .accessibilityIdentifier("acceptBacking")
             } else {
                 Text("Use up to two decimals. Wager at least 0.01 and back at least 10. Both are capped at 1,000,000.")
                     .foregroundStyle(Color.sbRed)
@@ -258,6 +260,9 @@ struct BetDetailView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .betScreen("Bet details")
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if store.outOfDate { UpdateWarning() }
+            }
             .refreshable { await store.refresh() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.disabled(store.busy) }
@@ -283,6 +288,7 @@ private struct BetContent: View {
     @State private var confirmation: String?
     @State private var fixedPick: String?
     @State private var tick = Date()
+    @Environment(\.scenePhase) private var phase
 
     private var me: String { data.profile.id }
     private var host: Bool { bet.creator_id == me }
@@ -316,7 +322,7 @@ private struct BetContent: View {
                     } else {
                         Text("Refresh to load group prices.").foregroundStyle(.secondary)
                     }
-                } else if open, let mine {
+                } else if open, let mine, !data.suspended {
                     fixedOptions(mine)
                 }
             }
@@ -332,6 +338,9 @@ private struct BetContent: View {
                                    value: playerStatus(player)).padding(.vertical, 8)
                 }
             }.betPanel()
+        }
+        .onChange(of: phase) { _, next in
+            if next == .active { tick = Date() }
         }
         .task(id: bet.deadline) {
             tick = Date()
@@ -555,7 +564,7 @@ private struct MarketTicket: View {
                 if let value = LocalMarket.credits(budget), let quote = market.buy(index, budget: value) {
                     Button("Review wager · \(creditText(quote.credits))") {
                         review = Review(quote: quote, version: bet.market_version)
-                    }.buttonStyle(PrimaryButtonStyle())
+                    }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("reviewBuy")
                 } else {
                     Text("Enter 0.01–1,000,000 credits with up to two decimals.").foregroundStyle(.secondary)
                 }
@@ -587,7 +596,9 @@ private struct MarketTicket: View {
         let stale = bet.market_version != ticket.version || (!selling && data.suspended)
         return VStack(alignment: .leading, spacing: 12) {
             Text(selling ? "Review cash-out" : "Review wager").font(.title2.bold())
-            if stale {
+            if store.outOfDate {
+                Text("Refresh the group price before confirming.").foregroundStyle(Color.sbRed)
+            } else if stale {
                 Text(data.suspended && !selling ? "Purchases are suspended." : "The group changed the price. Review a fresh quote.")
                     .foregroundStyle(Color.sbRed)
             } else {

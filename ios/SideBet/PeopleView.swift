@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreImage.CIFilterBuiltins
 #if os(iOS)
 import UIKit
 #elseif os(macOS)
@@ -270,25 +271,38 @@ struct AddFriendView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
                     Text("Your friend code").foregroundStyle(.secondary)
-                    Text(mine).font(.title3.bold().monospaced()).textSelection(.enabled)
+                    HStack(spacing: 12) {
+                        Text(mine).font(.title3.bold().monospaced()).textSelection(.enabled)
+                        Spacer(minLength: 0)
+                        Button {
+                            #if os(iOS)
+                            UIPasteboard.general.string = mine
+                            #elseif os(macOS)
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(mine, forType: .string)
+                            #endif
+                            copied = true
+                        } label: {
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                                .font(.title3.bold())
+                                .frame(width: 52, height: 52)
+                                .background(Color.sbPanel, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(copied ? "Copied" : "Copy code")
+                    }
                     if let link = URL(string: "https://swisscheeseisholy.github.io/SideBet/#invite/\(mine)") {
                         ShareLink(item: link) {
                             Label("Share invite", systemImage: "square.and.arrow.up")
                         }
                         .buttonStyle(PrimaryButtonStyle())
+                        NavigationLink {
+                            FriendInviteQR(link: link, name: profile.display_name)
+                        } label: {
+                            Label("Show QR code", systemImage: "qrcode")
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
                     }
-                    Button {
-                        #if os(iOS)
-                        UIPasteboard.general.string = mine
-                        #elseif os(macOS)
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(mine, forType: .string)
-                        #endif
-                        copied = true
-                    } label: {
-                        Label(copied ? "Copied" : "Copy code", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
                     Divider().padding(.vertical, 6)
                     Text("Got an invite?").font(.title3.bold())
                     TextField("Code, @username or invite link", text: $raw)
@@ -321,6 +335,53 @@ struct AddFriendView: View {
         }
         .interactiveDismissDisabled(store.busy)
         .storeAlert()
+    }
+}
+
+private struct FriendInviteQR: View {
+    let link: URL
+    let name: String
+    @Environment(\.dismiss) private var dismiss
+
+    // Build the quiet zone into the image so dark mode cannot tint the border.
+    static func render(_ link: URL) -> CGImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(link.absoluteString.utf8)
+        filter.correctionLevel = "M"
+        guard let code = filter.outputImage else { return nil }
+        let bounds = code.extent.insetBy(dx: -4, dy: -4)
+        let paper = CIImage(color: .white).cropped(to: bounds)
+        let image = code.composited(over: paper).transformed(by: .init(scaleX: 12, y: 12))
+        return CIContext().createCGImage(image, from: image.extent)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Text(name).font(.title2.bold())
+                if let qr = Self.render(link) {
+                    Image(qr, scale: 1, label: Text("SideBet friend invite for \(name)"))
+                        .resizable()
+                        .interpolation(.none)
+                        .scaledToFit()
+                        .frame(maxWidth: 340)
+                        .accessibilityIdentifier("friendCodeImage")
+                    Text("Have a friend scan this code with their camera to open your invite.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Couldn’t display your code. Share the invite link instead.")
+                }
+                ShareLink(item: link) {
+                    Label("Share invite", systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                Button("Done") { dismiss() }.buttonStyle(SecondaryButtonStyle())
+            }
+            .multilineTextAlignment(.center)
+            .padding(20)
+        }
+        .background(Color.sbBlack)
+        .navigationTitle("Friend invite")
     }
 }
 

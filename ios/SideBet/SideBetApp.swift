@@ -33,8 +33,9 @@ struct SideBetApp: App {
             .preferredColorScheme(.dark)
             .tint(.sbRed)
             .task { if store.starting { await store.start() } }
-            .onChange(of: phase) { _, next in
-                if next == .active && store.snapshot != nil { Task { await store.refresh() } }
+            .task(id: phase == .active ? store.snapshot?.profile.id : nil) {
+                guard phase == .active, store.snapshot != nil else { return }
+                await store.keepCurrent()
             }
         }
     }
@@ -48,6 +49,9 @@ final class AppStore: ObservableObject {
     @Published private(set) var startupError: String?
     @Published var message: String?
     private let service: SBService
+    @Published private(set) var outOfDate = false
+    private var revision: UInt = 0
+    private var updatedAt: Date?
 
     init() {
         #if DEBUG && targetEnvironment(simulator)
@@ -66,9 +70,10 @@ final class AppStore: ObservableObject {
         return snapshot?.profiles.first { $0.id == id }?.display_name ?? "Former player"
     }
 
-    // Serialize reads with writes so an older refresh can't overwrite a newly accepted action.
+    // Starting any manual action invalidates a background read, even if the action fails.
     private func run<T>(_ operation: () async throws -> T) async -> T? {
         guard !busy else { return nil }
+        revision &+= 1
         busy = true
         defer { busy = false }
         do {
@@ -93,18 +98,14 @@ final class AppStore: ObservableObject {
         startupError = nil
         defer { starting = false }
         _ = await run {
-            if try await service.restore() { snapshot = try await service.snapshot() }
+            if try await service.restore() { display(try await service.snapshot()) }
         }
     }
 
     private func loadAfterLogin() async throws {
-        starting = true
-        defer { starting = false }
-        do { snapshot = try await service.snapshot() }
-        catch {
-            startupError = error.localizedDescription
-            throw error
-        }
+        do { display(try await service.snapshot()) }
+        catch SBServiceError.sessionExpired { throw SBServiceError.sessionExpired }
+        catch { startupError = error.localizedDescription }
     }
 
     func signIn(email: String, password: String) async -> Bool {
@@ -149,16 +150,51 @@ final class AppStore: ObservableObject {
         } ?? false
     }
 
+    private func display(_ next: Snapshot) {
+        snapshot = next
+        updatedAt = Date()
+        outOfDate = false
+    }
+
+    // A refresh must never disable a field while someone is entering a wager.
+    // SwiftUI cancels this loop on logout, account switch or leaving the foreground.
+    func keepCurrent() async {
+        guard let player = snapshot?.profile.id else { return }
+        while !Task.isCancelled, snapshot?.profile.id == player {
+            if !busy && (updatedAt?.timeIntervalSinceNow ?? -60) < -1 {
+                let before = revision
+                do {
+                    let next = try await service.snapshot()
+                    if !Task.isCancelled, before == revision, snapshot?.profile.id == player {
+                        display(next)
+                    }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    if before == revision, snapshot?.profile.id == player {
+                        if error as? SBServiceError == .sessionExpired {
+                            snapshot = nil
+                            message = error.localizedDescription
+                            return
+                        }
+                        outOfDate = true
+                    }
+                }
+            }
+            do { try await Task.sleep(for: .seconds(20)) }
+            catch { return }
+        }
+    }
+
     func refresh() async {
         guard snapshot != nil else { return }
-        _ = await run { snapshot = try await service.snapshot() }
+        _ = await run { display(try await service.snapshot()) }
     }
 
     @discardableResult
     func perform(_ name: String, _ payload: [String: Any]) async -> Bool {
         guard snapshot != nil else { return false }
         return await run {
-            snapshot = try await service.action(name, payload)
+            display(try await service.action(name, payload))
             return true
         } ?? false
     }
