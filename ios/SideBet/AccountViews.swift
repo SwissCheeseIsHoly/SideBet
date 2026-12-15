@@ -34,6 +34,7 @@ struct WelcomeView: View {
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     Button("Log in") { entry = .login }.buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier("welcomeLogin")
                     Label("Credits only. No real money.", systemImage: "lock.fill")
                         .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
                 }
@@ -115,6 +116,7 @@ private struct AccountForm: View {
                         .textContentType(mode == .login ? .username : .emailAddress)
                         #endif
                         .sbField()
+                        .accessibilityIdentifier("accountEmail")
                         .onChange(of: email) { _, _ in notice = "" }
                     if mode == .login || mode == .signup {
                         Text("Password").font(.headline)
@@ -123,6 +125,7 @@ private struct AccountForm: View {
                             .textContentType(mode == .login ? .password : .newPassword)
                             #endif
                             .sbField()
+                            .accessibilityIdentifier("accountPassword")
                         if mode == .signup {
                             Text("At least 6 characters, including an uppercase letter and a number.")
                                 .font(.subheadline).foregroundStyle(.secondary)
@@ -134,6 +137,7 @@ private struct AccountForm: View {
                     }
                     Button(store.busy ? "Please wait…" : submitTitle) { Task { await submit() } }
                         .buttonStyle(PrimaryButtonStyle())
+                        .accessibilityIdentifier("accountSubmit")
                         .disabled(!valid)
                     if mode == .login {
                         next("Forgot password?", .reset)

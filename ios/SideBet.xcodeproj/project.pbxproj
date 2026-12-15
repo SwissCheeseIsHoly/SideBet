@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02D00936F6B8D1A14B3A3C13 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 90A8A498A7179760C66DC16B /* Assets.xcassets */; };
 		0B2E53B8A156D620DB892B6C /* Service.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44FDF6FEF67AE261C6B59798 /* Service.swift */; };
+		0F52749CA75E8EF0D2CDC6D6 /* SideBetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76012E9D3BF9895497522A6A /* SideBetUITests.swift */; };
 		1585457DACDA7F94D9969A73 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 77D357913537FE40C9FEE50F /* Foundation.framework */; };
 		1A772B06AADD144F8DE683BF /* skateboarding-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 17CDA5C1B62DB7C3E4024F75 /* skateboarding-sm.webp */; };
 		25F6104B8FD2312617B19A67 /* pole-vault-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = BD6C2E0DFCDBD631ACD27F1E /* pole-vault-sm.webp */; };
@@ -22,24 +23,38 @@
 		62B323B2D799C0BA49DC98B6 /* Market.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A98AAC86708AD25310BC /* Market.swift */; };
 		66F0A004B58AE17AABD43927 /* cliff-diving-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 4D1AA1451686FD118CEB88B7 /* cliff-diving-sm.webp */; };
 		81808E0CEDAB8625443D811E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FF97D6EC7BCF68122806AC /* Models.swift */; };
+		9198A6A85B81945C8D7EE0A9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 239289D332304E79704AE941 /* Foundation.framework */; };
 		A2C56EBE6C3CAD118C10C04B /* motocross-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1736F1622439641C4FC7B52B /* motocross-sm.webp */; };
 		C0BA79227D0116B53883D24F /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4231A9A0DF4BAEF1F4A2DB /* AccountViews.swift */; };
 		D0908D8B71C96024C888EB63 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88420554D18B96FAA498A39 /* HomeView.swift */; };
 		F3E72123B0508D2F6706A2DB /* Board.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8C5B40395E25BBAA0F9D86 /* Board.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		DFAA0900B9DF82CE994DF2C5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11E3AF46096BDDF10D625A63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DE91245D643B15354313351E;
+			remoteInfo = SideBet;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		1736F1622439641C4FC7B52B /* motocross-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "motocross-sm.webp"; sourceTree = "<group>"; };
 		17CDA5C1B62DB7C3E4024F75 /* skateboarding-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "skateboarding-sm.webp"; sourceTree = "<group>"; };
 		23205F12D2BC27DE186D5417 /* PeopleView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeopleView.swift; sourceTree = "<group>"; };
+		239289D332304E79704AE941 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		262236BD8B5D1DE61947ADEF /* Style.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
 		44FDF6FEF67AE261C6B59798 /* Service.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Service.swift; sourceTree = "<group>"; };
 		46FF97D6EC7BCF68122806AC /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SideBetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D1AA1451686FD118CEB88B7 /* cliff-diving-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "cliff-diving-sm.webp"; sourceTree = "<group>"; };
 		4D4231A9A0DF4BAEF1F4A2DB /* AccountViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountViews.swift; sourceTree = "<group>"; };
 		5A5899B43C5FC2052E4AADCE /* hurdles-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "hurdles-sm.webp"; sourceTree = "<group>"; };
 		5F38E427999C16941149E67D /* SideBet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SideBet.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		690D5A3C0BBD3CB23E771BBC /* SideBetApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SideBetApp.swift; sourceTree = "<group>"; };
+		76012E9D3BF9895497522A6A /* SideBetUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SideBetUITests.swift; sourceTree = "<group>"; };
 		77D357913537FE40C9FEE50F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		83CED88E444564EB915D405D /* BetViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BetViews.swift; sourceTree = "<group>"; };
 		90A8A498A7179760C66DC16B /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -52,6 +67,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		A4B6137A612E0A35C50CE5A9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9198A6A85B81945C8D7EE0A9 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		ABA5823334299F31A204E9B5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -63,6 +86,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1C616606F3D38246691A04AC /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				76012E9D3BF9895497522A6A /* SideBetUITests.swift */,
+			);
+			name = UITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		323CB8B285F82E1DC95A0B26 /* Core */ = {
 			isa = PBXGroup;
 			children = (
@@ -82,6 +114,7 @@
 				EB2790CA233E743D2ED183F4 /* Frameworks */,
 				8C8D0A8E060541A8C5734C8F /* SideBet */,
 				C8B9AB945761EB9E3BF9F258 /* Sport covers */,
+				1C616606F3D38246691A04AC /* UITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -105,6 +138,7 @@
 			isa = PBXGroup;
 			children = (
 				77D357913537FE40C9FEE50F /* Foundation.framework */,
+				239289D332304E79704AE941 /* Foundation.framework */,
 			);
 			name = iOS;
 			sourceTree = "<group>";
@@ -113,6 +147,7 @@
 			isa = PBXGroup;
 			children = (
 				5F38E427999C16941149E67D /* SideBet.app */,
+				4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -143,6 +178,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		9CA2DDF5504FD3A7EB4A972B /* SideBetUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F6BC75C391C99EAE48F80652 /* Build configuration list for PBXNativeTarget "SideBetUITests" */;
+			buildPhases = (
+				0A67E50A816C8E429F082A64 /* Sources */,
+				A4B6137A612E0A35C50CE5A9 /* Frameworks */,
+				3DDCFFE0C11F25BEB111ECD9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AF79F819EAF385D4F41F7284 /* PBXTargetDependency */,
+			);
+			name = SideBetUITests;
+			productName = SideBetUITests;
+			productReference = 4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		DE91245D643B15354313351E /* SideBet */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B2F6CA463188EDFA9555DBFB /* Build configuration list for PBXNativeTarget "SideBet" */;
@@ -169,6 +222,10 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					9CA2DDF5504FD3A7EB4A972B = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = DE91245D643B15354313351E;
+					};
 					DE91245D643B15354313351E = {
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
@@ -191,11 +248,19 @@
 			projectRoot = "";
 			targets = (
 				DE91245D643B15354313351E /* SideBet */,
+				9CA2DDF5504FD3A7EB4A972B /* SideBetUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		3DDCFFE0C11F25BEB111ECD9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A180FFB81BD9915A2A4E29E3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -214,6 +279,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0A67E50A816C8E429F082A64 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F52749CA75E8EF0D2CDC6D6 /* SideBetUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FBF408AF493D44384CCB0CCA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -233,12 +306,36 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		AF79F819EAF385D4F41F7284 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SideBet;
+			target = DE91245D643B15354313351E /* SideBet */;
+			targetProxy = DFAA0900B9DF82CE994DF2C5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		42E1A4908B2189FD8465205B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet.uitests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SideBet;
+			};
+			name = Debug;
+		};
 		6352984AF83D0DC0A7F83A13 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -271,7 +368,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -297,6 +393,23 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7B44CCB7D3A80F40F2354398 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet.uitests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SideBet;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -437,6 +550,15 @@
 			buildConfigurations = (
 				7C5C4FF97DC48C39AF73AF1E /* Debug */,
 				F677F9374667E2DBE1283B7C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F6BC75C391C99EAE48F80652 /* Build configuration list for PBXNativeTarget "SideBetUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B44CCB7D3A80F40F2354398 /* Release */,
+				42E1A4908B2189FD8465205B /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

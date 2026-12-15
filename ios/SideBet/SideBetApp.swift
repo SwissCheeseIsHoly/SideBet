@@ -49,7 +49,17 @@ final class AppStore: ObservableObject {
     @Published var message: String?
     private let service: SBService
 
-    init(service: SBService = SBService()) { self.service = service }
+    init() {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-offlineUITests") {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [FixtureHTTP.self]
+            service = SBService(http: URLSession(configuration: config), store: TestSession())
+            return
+        }
+        #endif
+        service = SBService()
+    }
 
     func name(_ id: String) -> String {
         if let me = snapshot?.profile, me.id == id { return me.display_name }
@@ -153,3 +163,56 @@ final class AppStore: ObservableObject {
         } ?? false
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// Only the UI test runner sets this flag. No real session, Keychain or network in UI tests.
+private struct TestSession: SessionStore {
+    func read() throws -> String? { nil }
+    func write(_ token: String) throws {}
+    func clear() {}
+}
+
+private final class FixtureHTTP: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let response: String
+        switch url.lastPathComponent {
+        case "token":
+            response = #"{"access_token":"mock","refresh_token":"mock","expires_at":3000000000,"user":{"id":"me"}}"#
+        case "sb_snapshot", "sb_create_bet", "sb_send_settlement", "sb_trade_market":
+            response = Self.board
+        default:
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200,
+                            httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(response.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    private static let board = #"""
+    {
+      "is_admin":false,"suspended":false,
+      "profile":{"id":"me","display_name":"Alex","handle":"alex","bio":"","avatar_color":"#e73730","invite_code":"SB-000000000000"},
+      "profiles":[{"id":"mia","display_name":"Mia","handle":"mia","bio":"","avatar_color":"#ff8040"}],
+      "friendships":[{"id":"F","sender_id":"me","recipient_id":"mia","status":"accepted","created_at":"2026-01-01"}],
+      "bets":[
+        {"id":"rematch","creator_id":"mia","title":"Will Mia win the rematch?","description":"Best of three at the park","category":"Everyday","stake":10,"deadline":null,"market_kind":"lmsr","liquidity":50,"quantities":[18.8,0],"market_version":1,"status":"open","options":["Yes","No"],"outcome":null,"resolution_note":"","created_at":"2026-01-01"},
+        {"id":"lap","creator_id":"me","title":"Sub-20 minute 5K on Sunday?","description":"Official chip time","category":"Everyday","stake":25,"deadline":null,"market_kind":"lmsr","liquidity":50,"quantities":[30,38],"market_version":2,"status":"open","options":["Yes","No"],"outcome":null,"resolution_note":"","created_at":"2026-01-02"}
+      ],
+      "participants":[{"bet_id":"rematch","user_id":"me","option":null,"status":"invited"},
+                      {"bet_id":"rematch","user_id":"mia","option":"Yes","status":"joined"},
+                      {"bet_id":"lap","user_id":"me","option":"No","status":"joined"},
+                      {"bet_id":"lap","user_id":"mia","option":"Yes","status":"joined"}],
+      "votes":[],"settlements":[],"comments":[],
+      "obligations":[{"id":"debt","bet_id":"previous","debtor_id":"me","creditor_id":"mia","amount":15,"remaining":15,"created_at":"2026-01-02"}],
+      "market_positions":[{"bet_id":"rematch","user_id":"mia","option_index":0,"shares":18.8}],
+      "market_accounts":[{"bet_id":"rematch","user_id":"mia","net_spent":10}],"market_trades":[]
+    }
+    """#
+}
+#endif

@@ -116,8 +116,8 @@ struct CreateBetView: View {
         !schedule || (deadline > Date() && deadline.timeIntervalSinceNow <= 365 * 86400)
     }
     private var validDetails: Bool {
-        (5...120).contains(plain(title).count) && (5...1000).contains(plain(rules).count)
-            && validDate && !chosen.isEmpty && chosen.count == selected.count && chosen.count <= 20
+        (3...120).contains(plain(title).unicodeScalars.count) && plain(rules).unicodeScalars.count <= 1000
+            && validDate && !chosen.isEmpty && chosen.count == selected.count && chosen.count <= 30
     }
     private var stake: Double? { LocalMarket.credits(wager) }
     private var limit: Double? { LocalMarket.credits(backing, minimum: 10) }
@@ -146,12 +146,12 @@ struct CreateBetView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("What’s the bet?").font(.title2.bold())
             TextField("Will Mia win the rematch?", text: $title, axis: .vertical)
-                .lineLimit(1...4).accessibilityLabel("Yes or no question").betField()
-            Text("What decides it?").font(.headline)
+                .lineLimit(1...4).accessibilityLabel("Yes or no question").accessibilityIdentifier("question").betField()
+            Text("Ground rules (optional)").font(.headline)
             TextField("Best of three games on Saturday", text: $rules, axis: .vertical)
                 .lineLimit(2...5).accessibilityLabel("Ground rules").betField()
-            if !(5...120).contains(plain(title).count) || !(5...1000).contains(plain(rules).count) {
-                Text("Ask a yes or no question in 5–120 characters. Give the rules in 5–1,000 characters.")
+            if !(3...120).contains(plain(title).unicodeScalars.count) || plain(rules).unicodeScalars.count > 1000 {
+                Text("Ask a yes or no question in 3–120 characters. Rules can be up to 1,000 characters.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Toggle("Set a lock time", isOn: $schedule).frame(minHeight: 48)
@@ -171,7 +171,7 @@ struct CreateBetView: View {
             if friends.isEmpty {
                 Text("Add a friend in Friends before making a bet.").foregroundStyle(.secondary)
             } else {
-                Text("Choose up to 20 friends. Each sets their own wager.").foregroundStyle(.secondary)
+                Text("Choose up to 30 friends. Each sets their own wager.").foregroundStyle(.secondary)
             }
             ForEach(friends) { friend in
                 let checked = selected.contains(friend.id)
@@ -186,7 +186,8 @@ struct CreateBetView: View {
                     }.frame(minHeight: 52).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(checked ? .isSelected : [])
-                .disabled(!checked && selected.count >= 20)
+                .accessibilityIdentifier("pick-" + friend.id)
+                .disabled(!checked && selected.count >= 30)
             }
         }.betPanel()
         Button("Choose my side") { review = true }.buttonStyle(PrimaryButtonStyle())
@@ -463,13 +464,13 @@ private struct BetContent: View {
             PickTile(label: option, selected: option == proposed) { proposed = option }
         }
         TextField("Final score or proof", text: $proof, axis: .vertical).lineLimit(2...5).betField()
-        Text("Give a reason in 3–500 characters. Everyone who joined has to agree.")
+        Text("Add an optional note up to 1,000 characters. Everyone who joined has to agree.")
             .font(.subheadline).foregroundStyle(.secondary)
         Button("Propose result") {
             Task {
                 _ = await store.perform("propose_result", ["id": bet.id, "outcome": proposed, "note": plain(proof)])
             }
-        }.buttonStyle(PrimaryButtonStyle()).disabled(proposed.isEmpty || !(3...500).contains(plain(proof).count))
+        }.buttonStyle(PrimaryButtonStyle()).disabled(proposed.isEmpty || plain(proof).unicodeScalars.count > 1000)
     }
 }
 

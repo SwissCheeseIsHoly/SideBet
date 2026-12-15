@@ -112,7 +112,7 @@ struct HomeView: View {
                     ForEach(bets) { bet in
                         Button { panel = .bet(bet.id) } label: {
                             BetCard(snapshot: snapshot, bet: bet, now: now, past: past)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).accessibilityIdentifier("bet-" + bet.id)
                     }
                 }
             }.padding(18)

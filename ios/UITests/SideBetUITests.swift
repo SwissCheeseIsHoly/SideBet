@@ -1,0 +1,73 @@
+import XCTest
+
+final class SideBetUITests: XCTestCase {
+    @MainActor
+    func testPlayerJourney() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Offline fixtures only run on the simulator.")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-offlineUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        func tap(_ name: String) {
+            let item = app.buttons[name].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "Missing button \(name)")
+            if !item.isHittable { app.swipeUp() }
+            item.tap()
+        }
+        XCTAssertTrue(app.buttons["welcomeLogin"].waitForExistence(timeout: 15))
+        capture("Welcome")
+        tap("welcomeLogin")
+        tap("Forgot password?")
+        XCTAssertTrue(app.staticTexts["Reset password"].firstMatch.waitForExistence(timeout: 5) || app.navigationBars["Reset password"].waitForExistence(timeout: 5))
+        tap("Back to log in")
+        let email = app.textFields["accountEmail"]
+        email.tap()
+        email.typeText("alex@example.org")
+        let password = app.secureTextFields["accountPassword"]
+        password.tap()
+        password.typeText("Example1")
+        tap("accountSubmit")
+        XCTAssertTrue(app.buttons["bet-rematch"].waitForExistence(timeout: 10))
+        capture("Bets")
+        tap("bet-rematch")
+        XCTAssertTrue(app.staticTexts["Pick a side"].waitForExistence(timeout: 5))
+        capture("Bet details")
+        tap("Close")
+        tap("Past")
+        XCTAssertTrue(app.staticTexts["NO HISTORY YET"].waitForExistence(timeout: 5))
+        tap("Active")
+        tap("New bet")
+        let question = app.descendants(matching: .any)["question"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.tap()
+        question.typeText("Will it snow?")
+        tap("pick-mia")
+        tap("Choose my side")
+        XCTAssertTrue(app.staticTexts["Host backing"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Create bet & invite friends"].isEnabled)
+        capture("New bet")
+        tap("Close")
+        tap("Friends")
+        XCTAssertTrue(app.buttons["Settle up"].waitForExistence(timeout: 5))
+        capture("Friends")
+        tap("Settle up")
+        XCTAssertTrue(app.staticTexts["Credits settled"].waitForExistence(timeout: 5))
+        tap("Cancel")
+        tap("Add a friend")
+        XCTAssertTrue(app.buttons["Copy code"].waitForExistence(timeout: 5))
+        tap("Close")
+        tap("My account")
+        XCTAssertTrue(app.buttons["Delete account"].waitForExistence(timeout: 5))
+        tap("Log out")
+        XCTAssertTrue(app.buttons["welcomeLogin"].waitForExistence(timeout: 10))
+        #endif
+    }
+}
