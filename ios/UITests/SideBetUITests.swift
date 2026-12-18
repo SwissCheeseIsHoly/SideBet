@@ -2,6 +2,46 @@ import XCTest
 
 final class SideBetUITests: XCTestCase {
     @MainActor
+    func testRejectedLoginKeepsForm() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Offline fixtures only run on the simulator.")
+        #else
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-offlineUITests", "-rejectFirstPassword", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcomeLogin"].waitForExistence(timeout: 15))
+        app.buttons["welcomeLogin"].tap()
+        let email = app.textFields["accountEmail"]
+        email.tap()
+        email.typeText("alex@example.org")
+        let password = app.secureTextFields["accountPassword"]
+        password.tap()
+        password.typeText("Wrong1")
+        app.buttons["accountSubmit"].tap()
+        let error = app.staticTexts["Check your email and password, or reset your password."]
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        XCTAssertTrue(email.isHittable)
+        XCTAssertTrue(app.buttons["accountSubmit"].isHittable)
+        XCTAssertEqual(email.value as? String, "alex@example.org")
+        XCTAssertFalse(app.buttons["welcomeLogin"].exists)
+        password.tap()
+        password.typeText("Example1\n")
+        XCTAssertTrue(app.buttons["bet-rematch"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = ["-offlineUITests", "-keepTestSession", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.buttons["bet-rematch"].waitForExistence(timeout: 10))
+        app.buttons["My account"].tap()
+        app.buttons["Log out"].tap()
+        XCTAssertTrue(app.buttons["welcomeLogin"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["welcomeLogin"].waitForExistence(timeout: 10))
+        #endif
+    }
+
+    @MainActor
     func testPlayerJourney() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Offline fixtures only run on the simulator.")

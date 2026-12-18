@@ -29,12 +29,15 @@ protocol SessionStore: Sendable {
     func clear()
 }
 
-private struct DeviceSessionStore: SessionStore {
+struct DeviceSessionStore: SessionStore {
+    private let serviceName: String
+    init(serviceName: String = "SideBet.Supabase") { self.serviceName = serviceName }
+
     #if canImport(Security)
     private var query: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "SideBet.Supabase",
+            kSecAttrService as String: serviceName,
             kSecAttrAccount as String: "refresh-token"
         ]
     }
@@ -364,18 +367,20 @@ actor SBService {
             throw SBServiceError.invalidResponse
         }
         guard (200...299).contains(status) else {
-            let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            let code = error?["code"] as? String ?? error?["error_code"] as? String ?? error?["error"] as? String
             if status == 429 { throw SBServiceError.message("Too many requests. Wait a minute and try again.") }
-            let invalidRefresh = status == 400 && query.first?.value == "refresh_token"
-                && ["refresh_token_not_found", "refresh_token_already_used", "session_not_found",
-                    "session_expired", "invalid_grant"].contains(code ?? "")
-            if status == 401 || code == "28000" || invalidRefresh {
-                throw SBServiceError.sessionExpired
-            }
+            let retry = SBServiceError.message("SideBet couldn’t complete that request. Try again in a moment.")
+            guard (400...499).contains(status) else { throw retry }
+            let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let code = error?["error_code"] as? String ?? error?["code"] as? String ?? error?["error"] as? String
+            let grant = query.first { $0.name == "grant_type" }?.value
+            // A 401 on a password grant (including reauthentication) isn't a rejected session.
             switch code {
-            case "invalid_credentials": throw SBServiceError.message("Check your email and password, or reset your password.")
+            case "invalid_credentials",
+                 "invalid_grant" where grant == "password":
+                throw SBServiceError.message("Check your email and password, or reset your password.")
             case "email_not_confirmed": throw SBServiceError.message("Confirm your email before logging in. You can request another link.")
+            case "user_banned": throw SBServiceError.message("This account is suspended.")
+            case "signup_disabled": throw SBServiceError.message("New signups are temporarily unavailable.")
             case "user_already_exists", "email_exists": throw SBServiceError.message("Try logging in or resetting your password.")
             case "weak_password": throw SBServiceError.message("Choose a stronger password.")
             case "email_address_invalid": throw SBServiceError.message("Check the spelling of your email address.")
@@ -384,7 +389,19 @@ actor SBService {
                 if let message = error?["message"] as? String { throw SBServiceError.message(message) }
             default: break
             }
-            throw SBServiceError.message("SideBet couldn’t complete that request. Try again in a moment.")
+            // Only explicit refresh rejections may discard a saved refresh token.
+            let invalidRefresh = grant == "refresh_token" && [400, 401, 403].contains(status)
+                && ["refresh_token_not_found", "refresh_token_already_used", "session_not_found",
+                    "session_expired", "invalid_grant"].contains(code ?? "")
+            // A gateway may reject the app's API key before checking the player's token.
+            // Retry bare 401s and explicit bearer-token errors, never other gateway errors.
+            let rejectedBearer = status == 401 && (data.isEmpty || error?.isEmpty == true
+                || ["PGRST301", "PGRST303", "bad_jwt", "session_expired", "session_not_found",
+                    "user_not_found"].contains(code ?? ""))
+            if invalidRefresh || (token != nil && (rejectedBearer || code == "28000")) {
+                throw SBServiceError.sessionExpired
+            }
+            throw retry
         }
         return data
     }

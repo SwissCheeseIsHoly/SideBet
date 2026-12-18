@@ -124,8 +124,53 @@ struct ServiceTests {
         }
     }
 
-    @Test func retriesWithNewTokenAndDecodesBet() async throws {
-        let api = service(session, .init("{}", status: 401), rotated, snapshot, snapshot)
+    @Test func passwordGrantErrorsShowGuidanceAndAllowAnotherLogin() async throws {
+        let api = service(
+            .init(#"{"code":401,"error_code":"invalid_credentials"}"#, status: 401),
+            .init(#"{"error":"invalid_grant"}"#, status: 400),
+            .init(#"{"code":"email_not_confirmed"}"#, status: 401),
+            session, snapshot
+        )
+        for _ in 0..<2 {
+            await #expect(throws: SBServiceError.message("Check your email and password, or reset your password.")) {
+                try await api.signIn(email: email, password: password)
+            }
+        }
+        await #expect(throws: SBServiceError.message("Confirm your email before logging in. You can request another link.")) {
+            try await api.signIn(email: email, password: password)
+        }
+        #expect(store.read() == nil)
+        try await api.signIn(email: email, password: password)
+        #expect(try await api.snapshot().profile.id == "A")
+        #expect(store.read() == "saved")
+        #expect(requests.prefix(4).allSatisfy { $0.url?.query == "grant_type=password" })
+    }
+
+    @Test func failedPasswordCheckDoesNotSignOutThePlayer() async throws {
+        let api = service(session, user, .init(#"{"code":"invalid_credentials"}"#, status: 401), snapshot)
+        try await api.signIn(email: email, password: password)
+        await #expect(throws: SBServiceError.message("Check your email and password, or reset your password.")) {
+            try await api.deleteAccount(password: "Wrong1")
+        }
+        #expect(store.read() == "saved")
+        #expect(try await api.snapshot().profile.id == "A")
+        #expect(paths == ["/auth/v1/token", "/auth/v1/user", "/auth/v1/token", "/rest/v1/rpc/sb_snapshot"])
+    }
+
+    @Test func gatewayRejectionDoesNotRefreshOrDiscardAnActiveSession() async throws {
+        let api = service(session, .init(#"{"message":"Invalid API key"}"#, status: 401), snapshot)
+        try await api.signIn(email: email, password: password)
+        await #expect(throws: SBServiceError.message("SideBet couldn’t complete that request. Try again in a moment.")) {
+            try await api.snapshot()
+        }
+        #expect(store.read() == "saved")
+        #expect(try await api.snapshot().profile.id == "A")
+        #expect(paths == ["/auth/v1/token", "/rest/v1/rpc/sb_snapshot", "/rest/v1/rpc/sb_snapshot"])
+    }
+
+    @Test(arguments: ["{}", #"{"code":"PGRST301"}"#])
+    func retriesWithNewTokenAndDecodesBet(rejection: String) async throws {
+        let api = service(session, .init(rejection, status: 401), rotated, snapshot, snapshot)
         try await api.signIn(email: email, password: password)
         #expect(store.read() == "saved")
         let state = try await api.snapshot()
@@ -158,11 +203,31 @@ struct ServiceTests {
         #expect(requests.last?.url?.query == "scope=local")
     }
 
-    @Test func rejectedRefreshClearsStoredSession() async throws {
+    @Test(arguments: [400, 401, 403])
+    func rejectedRefreshClearsStoredSession(status: Int) async throws {
         store.write("expired")
-        let api = service(.init(#"{"error_code":"refresh_token_not_found"}"#, status: 400))
+        let api = service(.init(#"{"error_code":"refresh_token_not_found"}"#, status: status))
         #expect(try await api.restore() == false)
         #expect(store.read() == nil)
+    }
+
+    @Test func unexpectedUnauthorizedAndServerFailuresPreserveSession() async throws {
+        store.write("saved")
+        let api = service(.init("{}", status: 401), .init(#"{"code":"session_expired"}"#, status: 503),
+                          .init(#"{"error":"invalid_grant"}"#, status: 429), rotated, snapshot)
+        for _ in 0..<2 {
+            await #expect(throws: SBServiceError.message("SideBet couldn’t complete that request. Try again in a moment.")) {
+                try await api.restore()
+            }
+            #expect(store.read() == "saved")
+        }
+        await #expect(throws: SBServiceError.message("Too many requests. Wait a minute and try again.")) {
+            try await api.restore()
+        }
+        #expect(store.read() == "saved")
+        #expect(try await api.restore())
+        #expect(store.read() == "rotated")
+        #expect(try await api.snapshot().profile.id == "A")
     }
 
     @Test func unexpectedBadRequestPreservesRefreshTokenForRetry() async throws {

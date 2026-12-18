@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WelcomeView: View {
+    @EnvironmentObject private var store: AppStore
     @State private var sport = [
         "cliff-diving", "hurdles", "motocross", "mountain-biking",
         "pole-vault", "skateboarding", "surfing"
@@ -8,6 +9,23 @@ struct WelcomeView: View {
     @State private var entry: AccountMode?
 
     var body: some View {
+        // Keep the form mounted through errors. A parent alert can dismiss a presented sheet.
+        if let entry {
+            AccountForm(mode: entry) {
+                store.message = nil
+                self.entry = nil
+            }
+        } else {
+            landing
+        }
+    }
+
+    private func open(_ mode: AccountMode) {
+        store.message = nil
+        entry = mode
+    }
+
+    private var landing: some View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -29,11 +47,14 @@ struct WelcomeView: View {
                     Text("Make a private bet. Pick a side. Keep score with friends.")
                         .font(.title3.weight(.medium)).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Button { entry = .signup } label: {
+                    if let message = store.message {
+                        Text(message).font(.callout).foregroundStyle(.white)
+                    }
+                    Button { open(.signup) } label: {
                         Label("Create account", systemImage: "arrow.right")
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    Button("Log in") { entry = .login }.buttonStyle(SecondaryButtonStyle())
+                    Button("Log in") { open(.login) }.buttonStyle(SecondaryButtonStyle())
                         .accessibilityIdentifier("welcomeLogin")
                     Label("Credits only. No real money.", systemImage: "lock.fill")
                         .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
@@ -44,29 +65,31 @@ struct WelcomeView: View {
             }
         }
         .background(Color.sbBlack.ignoresSafeArea())
-        .sheet(item: $entry) { mode in AccountForm(mode: mode) }
-        .storeAlert()
     }
 }
 
-private enum AccountMode: String, Identifiable {
+private enum AccountMode: String {
     case signup = "Create account"
     case login = "Log in"
     case reset = "Reset password"
     case confirm = "Confirm email"
-    var id: String { rawValue }
 }
 
 private struct AccountForm: View {
     @EnvironmentObject private var store: AppStore
-    @Environment(\.dismiss) private var dismiss
+    private let close: () -> Void
+    private enum Field { case name, email, password }
+    @FocusState private var focused: Field?
     @State private var mode: AccountMode
     @State private var email = ""
     @State private var password = ""
     @State private var name = ""
     @State private var notice = ""
 
-    init(mode: AccountMode) { _mode = State(initialValue: mode) }
+    init(mode: AccountMode, close: @escaping () -> Void) {
+        _mode = State(initialValue: mode)
+        self.close = close
+    }
 
     private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -106,6 +129,10 @@ private struct AccountForm: View {
                             .textContentType(.nickname)
                             #endif
                             .sbField()
+                            .focused($focused, equals: .name)
+                            .submitLabel(.next)
+                            .onSubmit { focused = .email }
+                            .onChange(of: name) { _, _ in store.message = nil }
                     }
                     Text("Email").font(.headline)
                     TextField("you@example.com", text: $email)
@@ -117,7 +144,16 @@ private struct AccountForm: View {
                         #endif
                         .sbField()
                         .accessibilityIdentifier("accountEmail")
-                        .onChange(of: email) { _, _ in notice = "" }
+                        .focused($focused, equals: .email)
+                        .submitLabel(mode == .login || mode == .signup ? .next : .send)
+                        .onSubmit {
+                            if mode == .login || mode == .signup { focused = .password }
+                            else { Task { await submit() } }
+                        }
+                        .onChange(of: email) { _, _ in
+                            notice = ""
+                            store.message = nil
+                        }
                     if mode == .login || mode == .signup {
                         Text("Password").font(.headline)
                         SecureField("Password", text: $password)
@@ -126,12 +162,25 @@ private struct AccountForm: View {
                             #endif
                             .sbField()
                             .accessibilityIdentifier("accountPassword")
+                            .focused($focused, equals: .password)
+                            .submitLabel(.go)
+                            .onSubmit { Task { await submit() } }
+                            .onChange(of: password) { _, _ in store.message = nil }
                         if mode == .signup {
                             Text("At least 6 characters, including an uppercase letter and a number.")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
-                    if !notice.isEmpty {
+                    if let error = store.message {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .foregroundStyle(Color.sbRed).accessibilityHidden(true)
+                            Text(error).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(Color.sbRed.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
+                    } else if !notice.isEmpty {
                         Label(notice, systemImage: "envelope.fill")
                             .font(.subheadline).accessibilityElement(children: .combine)
                     }
@@ -155,16 +204,16 @@ private struct AccountForm: View {
             .navigationTitle(mode.rawValue)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }.disabled(store.busy)
+                    Button("Close", action: close).disabled(store.busy)
                 }
             }
         }
-        .interactiveDismissDisabled(store.busy)
-        .storeAlert()
     }
 
     private func next(_ title: String, _ newMode: AccountMode) -> some View {
         Button(title) {
+            focused = nil
+            store.message = nil
             password = ""
             notice = ""
             mode = newMode
@@ -173,6 +222,8 @@ private struct AccountForm: View {
 
     private func submit() async {
         guard valid, !store.busy else { return }
+        focused = nil
+        store.message = nil
         notice = ""
         switch mode {
         case .login:

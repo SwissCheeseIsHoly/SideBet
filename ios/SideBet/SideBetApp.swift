@@ -58,7 +58,9 @@ final class AppStore: ObservableObject {
         if ProcessInfo.processInfo.arguments.contains("-offlineUITests") {
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [FixtureHTTP.self]
-            service = SBService(http: URLSession(configuration: config), store: TestSession())
+            let testStore = DeviceSessionStore(serviceName: "SideBet.OfflineUITests")
+            if !ProcessInfo.processInfo.arguments.contains("-keepTestSession") { testStore.clear() }
+            service = SBService(http: URLSession(configuration: config), store: testStore)
             return
         }
         #endif
@@ -207,30 +209,40 @@ final class AppStore: ObservableObject {
 }
 
 #if DEBUG && targetEnvironment(simulator)
-// Only the UI test runner sets this flag. No real session, Keychain or network in UI tests.
-private struct TestSession: SessionStore {
-    func read() throws -> String? { nil }
-    func write(_ token: String) throws {}
-    func clear() {}
-}
+import os
 
+// Use the simulator's Keychain with a separate service name. No real accounts or network.
 private final class FixtureHTTP: URLProtocol {
+    private static let rejectOnce = OSAllocatedUnfairLock(
+        initialState: ProcessInfo.processInfo.arguments.contains("-rejectFirstPassword")
+    )
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
     override func startLoading() {
         guard let url = request.url else { return }
         let response: String
+        var status = 200
         switch url.lastPathComponent {
         case "token":
-            response = #"{"access_token":"mock","refresh_token":"mock","expires_at":3000000000,"user":{"id":"me"}}"#
+            let reject = Self.rejectOnce.withLock { flag in
+                defer { flag = false }
+                return flag
+            }
+            if reject {
+                response = #"{"code":400,"error_code":"invalid_credentials","msg":"Invalid login credentials"}"#
+                status = 400
+            } else {
+                response = #"{"access_token":"mock","refresh_token":"mock","expires_at":3000000000,"user":{"id":"me"}}"#
+            }
+        case "logout": response = "{}"
         case "sb_snapshot", "sb_create_bet", "sb_send_settlement", "sb_trade_market":
             response = Self.board
         default:
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
             return
         }
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200,
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status,
                             httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(response.utf8))
         client?.urlProtocolDidFinishLoading(self)
