@@ -1,0 +1,569 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02D00936F6B8D1A14B3A3C13 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 90A8A498A7179760C66DC16B /* Assets.xcassets */; };
+		0B2E53B8A156D620DB892B6C /* Service.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44FDF6FEF67AE261C6B59798 /* Service.swift */; };
+		0F52749CA75E8EF0D2CDC6D6 /* SideBetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76012E9D3BF9895497522A6A /* SideBetUITests.swift */; };
+		1585457DACDA7F94D9969A73 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 77D357913537FE40C9FEE50F /* Foundation.framework */; };
+		1A772B06AADD144F8DE683BF /* skateboarding-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 17CDA5C1B62DB7C3E4024F75 /* skateboarding-sm.webp */; };
+		25F6104B8FD2312617B19A67 /* pole-vault-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = BD6C2E0DFCDBD631ACD27F1E /* pole-vault-sm.webp */; };
+		31AC53197D43CA8A4A04E525 /* surfing-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = DA3EE1B00F944A845BE359FA /* surfing-sm.webp */; };
+		37AF4A04F8AC3A6EC296D952 /* mountain-biking-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = BD113D7B775AF955D5C011CC /* mountain-biking-sm.webp */; };
+		39C81A638B64A5AE1C47A115 /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262236BD8B5D1DE61947ADEF /* Style.swift */; };
+		424B64D17555A7D493111BB7 /* SideBetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690D5A3C0BBD3CB23E771BBC /* SideBetApp.swift */; };
+		42B424FCC34881C4BDC4A24E /* hurdles-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 5A5899B43C5FC2052E4AADCE /* hurdles-sm.webp */; };
+		42D6A50413909502B59371E2 /* BetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83CED88E444564EB915D405D /* BetViews.swift */; };
+		4C37E641381BEA9168840A56 /* PeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23205F12D2BC27DE186D5417 /* PeopleView.swift */; };
+		62B323B2D799C0BA49DC98B6 /* Market.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A35A98AAC86708AD25310BC /* Market.swift */; };
+		66F0A004B58AE17AABD43927 /* cliff-diving-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 4D1AA1451686FD118CEB88B7 /* cliff-diving-sm.webp */; };
+		81808E0CEDAB8625443D811E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FF97D6EC7BCF68122806AC /* Models.swift */; };
+		9198A6A85B81945C8D7EE0A9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 239289D332304E79704AE941 /* Foundation.framework */; };
+		A2C56EBE6C3CAD118C10C04B /* motocross-sm.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1736F1622439641C4FC7B52B /* motocross-sm.webp */; };
+		C0BA79227D0116B53883D24F /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4231A9A0DF4BAEF1F4A2DB /* AccountViews.swift */; };
+		D0908D8B71C96024C888EB63 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88420554D18B96FAA498A39 /* HomeView.swift */; };
+		F3E72123B0508D2F6706A2DB /* Board.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8C5B40395E25BBAA0F9D86 /* Board.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DFAA0900B9DF82CE994DF2C5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11E3AF46096BDDF10D625A63 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DE91245D643B15354313351E;
+			remoteInfo = SideBet;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		1736F1622439641C4FC7B52B /* motocross-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "motocross-sm.webp"; sourceTree = "<group>"; };
+		17CDA5C1B62DB7C3E4024F75 /* skateboarding-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "skateboarding-sm.webp"; sourceTree = "<group>"; };
+		23205F12D2BC27DE186D5417 /* PeopleView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeopleView.swift; sourceTree = "<group>"; };
+		239289D332304E79704AE941 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		262236BD8B5D1DE61947ADEF /* Style.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		44FDF6FEF67AE261C6B59798 /* Service.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Service.swift; sourceTree = "<group>"; };
+		46FF97D6EC7BCF68122806AC /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SideBetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D1AA1451686FD118CEB88B7 /* cliff-diving-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "cliff-diving-sm.webp"; sourceTree = "<group>"; };
+		4D4231A9A0DF4BAEF1F4A2DB /* AccountViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountViews.swift; sourceTree = "<group>"; };
+		5A5899B43C5FC2052E4AADCE /* hurdles-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "hurdles-sm.webp"; sourceTree = "<group>"; };
+		5F38E427999C16941149E67D /* SideBet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SideBet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		690D5A3C0BBD3CB23E771BBC /* SideBetApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SideBetApp.swift; sourceTree = "<group>"; };
+		76012E9D3BF9895497522A6A /* SideBetUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SideBetUITests.swift; sourceTree = "<group>"; };
+		77D357913537FE40C9FEE50F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		83CED88E444564EB915D405D /* BetViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BetViews.swift; sourceTree = "<group>"; };
+		90A8A498A7179760C66DC16B /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9A35A98AAC86708AD25310BC /* Market.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Market.swift; sourceTree = "<group>"; };
+		AB8C5B40395E25BBAA0F9D86 /* Board.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Board.swift; sourceTree = "<group>"; };
+		B88420554D18B96FAA498A39 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		BD113D7B775AF955D5C011CC /* mountain-biking-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "mountain-biking-sm.webp"; sourceTree = "<group>"; };
+		BD6C2E0DFCDBD631ACD27F1E /* pole-vault-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "pole-vault-sm.webp"; sourceTree = "<group>"; };
+		DA3EE1B00F944A845BE359FA /* surfing-sm.webp */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "surfing-sm.webp"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A4B6137A612E0A35C50CE5A9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9198A6A85B81945C8D7EE0A9 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ABA5823334299F31A204E9B5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1585457DACDA7F94D9969A73 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C616606F3D38246691A04AC /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				76012E9D3BF9895497522A6A /* SideBetUITests.swift */,
+			);
+			name = UITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		323CB8B285F82E1DC95A0B26 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				AB8C5B40395E25BBAA0F9D86 /* Board.swift */,
+				9A35A98AAC86708AD25310BC /* Market.swift */,
+				46FF97D6EC7BCF68122806AC /* Models.swift */,
+				44FDF6FEF67AE261C6B59798 /* Service.swift */,
+			);
+			name = Core;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		6A46B293EE1AAFE7ABC43597 = {
+			isa = PBXGroup;
+			children = (
+				B5D1C2BA52F7FA2094A7EED4 /* Products */,
+				EB2790CA233E743D2ED183F4 /* Frameworks */,
+				8C8D0A8E060541A8C5734C8F /* SideBet */,
+				C8B9AB945761EB9E3BF9F258 /* Sport covers */,
+				1C616606F3D38246691A04AC /* UITests */,
+			);
+			sourceTree = "<group>";
+		};
+		8C8D0A8E060541A8C5734C8F /* SideBet */ = {
+			isa = PBXGroup;
+			children = (
+				323CB8B285F82E1DC95A0B26 /* Core */,
+				4D4231A9A0DF4BAEF1F4A2DB /* AccountViews.swift */,
+				83CED88E444564EB915D405D /* BetViews.swift */,
+				B88420554D18B96FAA498A39 /* HomeView.swift */,
+				23205F12D2BC27DE186D5417 /* PeopleView.swift */,
+				690D5A3C0BBD3CB23E771BBC /* SideBetApp.swift */,
+				262236BD8B5D1DE61947ADEF /* Style.swift */,
+				90A8A498A7179760C66DC16B /* Assets.xcassets */,
+			);
+			name = SideBet;
+			path = SideBet;
+			sourceTree = "<group>";
+		};
+		A6AACADE47127F0ACD51E418 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				77D357913537FE40C9FEE50F /* Foundation.framework */,
+				239289D332304E79704AE941 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		B5D1C2BA52F7FA2094A7EED4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5F38E427999C16941149E67D /* SideBet.app */,
+				4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C8B9AB945761EB9E3BF9F258 /* Sport covers */ = {
+			isa = PBXGroup;
+			children = (
+				4D1AA1451686FD118CEB88B7 /* cliff-diving-sm.webp */,
+				5A5899B43C5FC2052E4AADCE /* hurdles-sm.webp */,
+				1736F1622439641C4FC7B52B /* motocross-sm.webp */,
+				BD113D7B775AF955D5C011CC /* mountain-biking-sm.webp */,
+				BD6C2E0DFCDBD631ACD27F1E /* pole-vault-sm.webp */,
+				17CDA5C1B62DB7C3E4024F75 /* skateboarding-sm.webp */,
+				DA3EE1B00F944A845BE359FA /* surfing-sm.webp */,
+			);
+			name = "Sport covers";
+			path = ../public/sports;
+			sourceTree = "<group>";
+		};
+		EB2790CA233E743D2ED183F4 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A6AACADE47127F0ACD51E418 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9CA2DDF5504FD3A7EB4A972B /* SideBetUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F6BC75C391C99EAE48F80652 /* Build configuration list for PBXNativeTarget "SideBetUITests" */;
+			buildPhases = (
+				0A67E50A816C8E429F082A64 /* Sources */,
+				A4B6137A612E0A35C50CE5A9 /* Frameworks */,
+				3DDCFFE0C11F25BEB111ECD9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AF79F819EAF385D4F41F7284 /* PBXTargetDependency */,
+			);
+			name = SideBetUITests;
+			productName = SideBetUITests;
+			productReference = 4C306617EED232CA7C05AC5A /* SideBetUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		DE91245D643B15354313351E /* SideBet */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2F6CA463188EDFA9555DBFB /* Build configuration list for PBXNativeTarget "SideBet" */;
+			buildPhases = (
+				FBF408AF493D44384CCB0CCA /* Sources */,
+				ABA5823334299F31A204E9B5 /* Frameworks */,
+				A180FFB81BD9915A2A4E29E3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SideBet;
+			productName = SideBet;
+			productReference = 5F38E427999C16941149E67D /* SideBet.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		11E3AF46096BDDF10D625A63 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9CA2DDF5504FD3A7EB4A972B = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = DE91245D643B15354313351E;
+					};
+					DE91245D643B15354313351E = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = F148156EB8F3AA0CDF40A3A1 /* Build configuration list for PBXProject "SideBet" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 6A46B293EE1AAFE7ABC43597;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B5D1C2BA52F7FA2094A7EED4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DE91245D643B15354313351E /* SideBet */,
+				9CA2DDF5504FD3A7EB4A972B /* SideBetUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3DDCFFE0C11F25BEB111ECD9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A180FFB81BD9915A2A4E29E3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				02D00936F6B8D1A14B3A3C13 /* Assets.xcassets in Resources */,
+				66F0A004B58AE17AABD43927 /* cliff-diving-sm.webp in Resources */,
+				42B424FCC34881C4BDC4A24E /* hurdles-sm.webp in Resources */,
+				A2C56EBE6C3CAD118C10C04B /* motocross-sm.webp in Resources */,
+				37AF4A04F8AC3A6EC296D952 /* mountain-biking-sm.webp in Resources */,
+				25F6104B8FD2312617B19A67 /* pole-vault-sm.webp in Resources */,
+				1A772B06AADD144F8DE683BF /* skateboarding-sm.webp in Resources */,
+				31AC53197D43CA8A4A04E525 /* surfing-sm.webp in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0A67E50A816C8E429F082A64 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F52749CA75E8EF0D2CDC6D6 /* SideBetUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FBF408AF493D44384CCB0CCA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0BA79227D0116B53883D24F /* AccountViews.swift in Sources */,
+				42D6A50413909502B59371E2 /* BetViews.swift in Sources */,
+				F3E72123B0508D2F6706A2DB /* Board.swift in Sources */,
+				62B323B2D799C0BA49DC98B6 /* Market.swift in Sources */,
+				81808E0CEDAB8625443D811E /* Models.swift in Sources */,
+				0B2E53B8A156D620DB892B6C /* Service.swift in Sources */,
+				D0908D8B71C96024C888EB63 /* HomeView.swift in Sources */,
+				4C37E641381BEA9168840A56 /* PeopleView.swift in Sources */,
+				424B64D17555A7D493111BB7 /* SideBetApp.swift in Sources */,
+				39C81A638B64A5AE1C47A115 /* Style.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AF79F819EAF385D4F41F7284 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SideBet;
+			target = DE91245D643B15354313351E /* SideBet */;
+			targetProxy = DFAA0900B9DF82CE994DF2C5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		42E1A4908B2189FD8465205B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet.uitests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SideBet;
+			};
+			name = Debug;
+		};
+		6352984AF83D0DC0A7F83A13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = SideBet;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		729317EAF9B46167FECE3C4C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = SideBet;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7B44CCB7D3A80F40F2354398 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.swisscheeseisholy.sidebet.uitests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = SideBet;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7C5C4FF97DC48C39AF73AF1E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F677F9374667E2DBE1283B7C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B2F6CA463188EDFA9555DBFB /* Build configuration list for PBXNativeTarget "SideBet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				729317EAF9B46167FECE3C4C /* Release */,
+				6352984AF83D0DC0A7F83A13 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F148156EB8F3AA0CDF40A3A1 /* Build configuration list for PBXProject "SideBet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7C5C4FF97DC48C39AF73AF1E /* Debug */,
+				F677F9374667E2DBE1283B7C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F6BC75C391C99EAE48F80652 /* Build configuration list for PBXNativeTarget "SideBetUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B44CCB7D3A80F40F2354398 /* Release */,
+				42E1A4908B2189FD8465205B /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 11E3AF46096BDDF10D625A63 /* Project object */;
+}
